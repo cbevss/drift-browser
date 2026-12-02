@@ -46,7 +46,8 @@
       }
     ],
     "fileAssociations": [
-      { "ext": ["html", "htm"], "name": "HTML Document", "role": "Viewer" }
+      { "ext": "html", "name": "HTML Document", "role": "Viewer" },
+      { "ext": "htm", "name": "HTML Document", "role": "Viewer" }
     ],
     "protocols": [
       { "name": "Web URL", "schemes": ["http", "https"] }
