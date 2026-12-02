@@ -1,0 +1,96 @@
+{
+  "name": "drift-browser",
+  "productName": "Drift",
+  "version": "1.1.0",
+  "description": "A fast, gamer-friendly desktop web browser",
+  "author": "cbevss",
+  "homepage": "https://github.com/cbevss/drift-browser",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cbevss/drift-browser.git"
+  },
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis",
+    "dist:linux": "electron-builder --linux AppImage deb",
+    "release": "electron-builder --publish always"
+  },
+  "build": {
+    "appId": "app.drift.browser",
+    "productName": "Drift",
+    "electronVersion": "33.4.11",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "package.json",
+      "main.js",
+      "preload.js",
+      "index.html",
+      "styles.css",
+      "lib/**",
+      "renderer/**",
+      "pages/**",
+      "build/icon.png",
+      "build/icon.svg"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "cbevss",
+        "repo": "drift-browser",
+        "releaseType": "release"
+      }
+    ],
+    "fileAssociations": [
+      { "ext": ["html", "htm"], "name": "HTML Document", "role": "Viewer" }
+    ],
+    "protocols": [
+      { "name": "Web URL", "schemes": ["http", "https"] }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png",
+      "artifactName": "Drift-Windows-Installer-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Drift"
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "icon": "build/icon.png",
+      "category": "Network",
+      "executableName": "drift-browser",
+      "synopsis": "A fast, gamer-friendly web browser",
+      "maintainer": "cbevss <cbevss@users.noreply.github.com>",
+      "mimeTypes": ["text/html", "x-scheme-handler/http", "x-scheme-handler/https"],
+      "desktop": {
+        "entry": {
+          "StartupWMClass": "Drift"
+        }
+      }
+    },
+    "appImage": {
+      "artifactName": "Drift-Linux-${version}.${ext}"
+    },
+    "deb": {
+      "artifactName": "Drift-Linux-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "@ghostery/adblocker-electron": "^2.5.2",
+    "electron-updater": "^6.3.9"
+  }
+}

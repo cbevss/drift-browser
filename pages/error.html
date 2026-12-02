@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Can't reach this page</title>
+  <style>
+    :root { --accent: #8b5cf6; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: grid; place-items: center;
+      background: radial-gradient(700px 400px at 50% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%), #0b0c10;
+      color: #e9ebf1; font: 15px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    }
+    main { width: min(560px, 90vw); animation: up .5s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes up { from { opacity: 0; transform: translateY(10px); } }
+    .glyph { font: 800 64px/1 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -3px; color: #2a2f3a; margin-bottom: 18px; }
+    .glyph i { font-style: normal; color: var(--accent); }
+    h1 { font: 600 26px/1.2 "Segoe UI Variable Display", "Segoe UI", sans-serif; margin: 0 0 10px; }
+    p { color: #8f95a5; margin: 6px 0; word-break: break-all; line-height: 1.5; }
+    code { color: #c4c8d2; font: 13px "Cascadia Mono", Consolas, monospace; background: #181b22; padding: 2px 6px; border-radius: 6px; }
+    .actions { display: flex; gap: 10px; margin-top: 24px; }
+    button {
+      height: 36px; padding: 0 18px; border: 0; border-radius: 10px; font: inherit; font-weight: 600; cursor: default;
+      background: var(--accent); color: #fff; box-shadow: 0 6px 20px -8px var(--accent);
+    }
+    button.ghost { background: #20242d; color: #e9ebf1; box-shadow: none; font-weight: 500; }
+    button:hover { filter: brightness(1.1); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="glyph">d<i>.</i> :(</div>
+    <h1>Can't reach this page</h1>
+    <p id="url"></p>
+    <p id="hint"></p>
+    <p>Error: <code id="msg"></code></p>
+    <div class="actions"><button id="retry">Try again</button><button class="ghost" id="search">Search for it</button></div>
+  </main>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const url = q.get('url') || '';
+    const msg = q.get('msg') || '';
+    if (q.get('a')) document.documentElement.style.setProperty('--accent', q.get('a'));
+    document.getElementById('url').textContent = url;
+    document.getElementById('msg').textContent = msg;
+    const hints = {
+      ERR_NAME_NOT_RESOLVED: 'The address might be misspelled, or the site no longer exists.',
+      ERR_INTERNET_DISCONNECTED: 'You appear to be offline. Check your connection.',
+      ERR_PROXY_CONNECTION_FAILED: 'Drift VPN is on but the server isn’t answering. Check the server in Settings → VPN, or turn the VPN off.',
+      ERR_SOCKS_CONNECTION_FAILED: 'Drift VPN is on but the SOCKS server isn’t answering. Check Settings → VPN.',
+      ERR_CONNECTION_TIMED_OUT: 'The site took too long to respond.',
+      ERR_CONNECTION_REFUSED: 'The site refused the connection.',
+      ERR_CERT_AUTHORITY_INVALID: 'The site’s security certificate isn’t trusted.',
+      ERR_FILE_NOT_FOUND: 'That file doesn’t exist on this computer.',
+    };
+    document.getElementById('hint').textContent = hints[msg] || '';
+    document.title = url ? new URL(url).hostname || url : document.title;
+    document.getElementById('retry').onclick = () => { if (url) location.href = url; };
+    document.getElementById('search').onclick = () => {
+      let term = url;
+      try { term = new URL(url).hostname; } catch {}
+      location.href = 'https://www.google.com/search?q=' + encodeURIComponent(term);
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Drift</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="booting">
+  <header id="titlebar">
+    <div id="brand" title="Drift"><img src="build/icon.svg" alt="Drift"></div>
+    <div id="tabs" role="tablist"></div>
+    <button id="new-tab" class="icon-btn sm" title="New tab (Ctrl+T)" aria-label="New tab" data-icon="plus"></button>
+    <div class="drag-space"></div>
+  </header>
+
+  <nav id="toolbar">
+    <button id="back" class="icon-btn" title="Back (Alt+←)" aria-label="Back" data-icon="back"></button>
+    <button id="forward" class="icon-btn" title="Forward (Alt+→)" aria-label="Forward" data-icon="forward"></button>
+    <button id="reload" class="icon-btn" title="Reload (Ctrl+R)" aria-label="Reload" data-icon="reload"></button>
+    <button id="home" class="icon-btn" title="Home (Alt+Home)" aria-label="Home" data-icon="home"></button>
+
+    <div id="omnibox">
+      <form id="address-form" autocomplete="off">
+        <span id="site-chip" class="chip" title="Site information"></span>
+        <input id="address" type="text" spellcheck="false" placeholder="Search Google or type a URL">
+        <button type="button" id="open-in-slate" class="omni-btn" title="Open this folder in your file manager" hidden data-icon="folder"></button>
+        <button type="button" id="price-btn" class="omni-btn price" title="Compare prices" hidden data-icon="tag"></button>
+        <span id="zoom-label" class="omni-pill" hidden></span>
+        <button type="button" id="star" class="omni-btn" title="Bookmark this page (Ctrl+D)" data-icon="star"></button>
+      </form>
+      <div id="omni-drop" class="dropdown" hidden></div>
+    </div>
+
+    <button id="shield-btn" class="icon-btn badge-btn" title="Ad blocker" data-icon="shield"><span class="badge" hidden></span></button>
+    <button id="vpn-btn" class="icon-btn" title="VPN" data-icon="globe"></button>
+    <button id="game-btn" class="icon-btn" title="Game mode (Ctrl+Shift+G)" data-icon="gamepad"></button>
+    <button id="perf-hud" class="hud" title="Drift's memory and CPU use — click for details" hidden>
+      <span class="hud-ram">— MB</span><span class="hud-sep"></span><span class="hud-cpu">—%</span>
+    </button>
+    <button id="downloads-btn" class="icon-btn" title="Downloads (Ctrl+J)" data-icon="download"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/></svg></button>
+    <button id="menu-btn" class="icon-btn" title="Menu" data-icon="menu"></button>
+  </nav>
+
+  <div id="bookmarks-bar"></div>
+  <div id="progress"><i></i></div>
+
+  <main id="views">
+    <div id="findbar" hidden>
+      <input id="find-input" type="text" placeholder="Find in page" spellcheck="false">
+      <span id="find-count"></span>
+      <button class="icon-btn sm" id="find-prev" title="Previous (Shift+F3)" data-icon="up"></button>
+      <button class="icon-btn sm" id="find-next" title="Next (F3)" data-icon="down"></button>
+      <button class="icon-btn sm" id="find-close" title="Close (Esc)" data-icon="x"></button>
+    </div>
+    <aside id="drawer" aria-hidden="true">
+      <header class="drawer-head">
+        <div class="seg" id="drawer-tabs">
+          <button data-panel="history">History</button>
+          <button data-panel="bookmarks">Bookmarks</button>
+          <button data-panel="downloads">Downloads</button>
+          <button data-panel="performance">Performance</button>
+        </div>
+        <button class="icon-btn sm" id="drawer-close" title="Close (Esc)" data-icon="x"></button>
+      </header>
+      <div class="drawer-search"><span data-icon="search"></span><input id="drawer-filter" type="text" placeholder="Search" spellcheck="false"></div>
+      <div id="drawer-body"></div>
+      <footer id="drawer-foot"></footer>
+    </aside>
+  </main>
+
+  <div id="popover" class="popover" hidden></div>
+  <div id="ctx" class="menu" hidden></div>
+  <div id="toasts"></div>
+
+  <div id="close-dialog" role="alertdialog" aria-modal="true" aria-labelledby="cd-title" aria-describedby="cd-body" hidden>
+    <div class="cd-card">
+      <div class="cd-stack" id="cd-stack" aria-hidden="true"></div>
+      <h2 id="cd-title"></h2>
+      <p id="cd-body"></p>
+      <p id="cd-warn" hidden></p>
+      <label class="cd-check"><input type="checkbox" id="cd-dont-ask"><span>Don’t ask me again</span></label>
+      <small class="cd-hint">You can turn this back on in Settings → General.</small>
+      <div class="cd-actions">
+        <button class="btn ghost" id="cd-cancel">Cancel</button>
+        <button class="btn" id="cd-close">Close Drift</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings" hidden>
+    <div class="settings-shell">
+      <nav class="settings-nav" id="settings-nav"></nav>
+      <section class="settings-main">
+        <header class="settings-head">
+          <div class="settings-search"><span data-icon="search"></span><input id="settings-filter" placeholder="Search settings" spellcheck="false"></div>
+          <button class="icon-btn" id="settings-close" title="Close (Esc)" data-icon="x"></button>
+        </header>
+        <div id="settings-body"></div>
+      </section>
+    </div>
+  </div>
+
+  <script src="renderer/util.js"></script>
+  <script src="renderer/ui.js"></script>
+  <script src="renderer/tabs.js"></script>
+  <script src="renderer/omnibox.js"></script>
+  <script src="renderer/panels.js"></script>
+  <script src="renderer/price.js"></script>
+  <script src="renderer/settings.js"></script>
+  <script src="renderer/app.js"></script>
+</body>
+</html>
