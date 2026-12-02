@@ -1,7 +1,7 @@
 {
   "name": "drift-browser",
   "productName": "Drift",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "A fast, gamer-friendly desktop web browser",
   "author": "cbevss",
   "homepage": "https://github.com/cbevss/drift-browser",
@@ -46,11 +46,25 @@
       }
     ],
     "fileAssociations": [
-      { "ext": "html", "name": "HTML Document", "role": "Viewer" },
-      { "ext": "htm", "name": "HTML Document", "role": "Viewer" }
+      {
+        "ext": "html",
+        "name": "HTML Document",
+        "role": "Viewer"
+      },
+      {
+        "ext": "htm",
+        "name": "HTML Document",
+        "role": "Viewer"
+      }
     ],
     "protocols": [
-      { "name": "Web URL", "schemes": ["http", "https"] }
+      {
+        "name": "Web URL",
+        "schemes": [
+          "http",
+          "https"
+        ]
+      }
     ],
     "win": {
       "target": "nsis",
@@ -66,13 +80,20 @@
       "shortcutName": "Drift"
     },
     "linux": {
-      "target": ["AppImage", "deb"],
+      "target": [
+        "AppImage",
+        "deb"
+      ],
       "icon": "build/icon.png",
       "category": "Network",
       "executableName": "drift-browser",
       "synopsis": "A fast, gamer-friendly web browser",
       "maintainer": "cbevss <cbevss@users.noreply.github.com>",
-      "mimeTypes": ["text/html", "x-scheme-handler/http", "x-scheme-handler/https"],
+      "mimeTypes": [
+        "text/html",
+        "x-scheme-handler/http",
+        "x-scheme-handler/https"
+      ],
       "desktop": {
         "entry": {
           "StartupWMClass": "Drift"
