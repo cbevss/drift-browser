@@ -16,6 +16,8 @@ const { Updater } = require('./lib/updater');
 /* Startup flags (must happen before the app is ready)                 */
 /* ------------------------------------------------------------------ */
 app.setName('Drift');
+// Matches the installer's shortcut ID, so Windows groups and names the taskbar button "Drift".
+if (process.platform === 'win32') app.setAppUserModelId('app.drift.browser');
 const userData = app.getPath('userData');
 fs.mkdirSync(userData, { recursive: true });
 
@@ -120,12 +122,18 @@ const games = new GameDetector((game) => {
   send('game:changed', { active: !!game, game });
 });
 
-function applyGamePriority() {
-  const low = !!gameActive && settings().gameModeLowPriority;
+// Game mode only holds Drift back while the game is in front. The moment you switch to
+// Drift it gets full CPU priority again, and drops back when you return to the game.
+let lowNow = null;
+function applyGamePriority(force = false) {
+  const focused = !!(win && !win.isDestroyed() && win.isFocused());
+  const low = !!gameActive && settings().gameModeLowPriority && !focused;
+  if (low === lowNow && !force) return;
+  lowNow = low;
   setPriority(app.getAppMetrics().map((m) => m.pid), low);
 }
 // New renderer processes appear while browsing; keep them low-priority during game mode.
-setInterval(() => { if (gameActive) applyGamePriority(); }, 20000).unref();
+setInterval(() => { if (gameActive && lowNow) applyGamePriority(true); }, 20000).unref();
 
 /* ------------------------------------------------------------------ */
 /* Window                                                              */
@@ -149,8 +157,20 @@ function createWindow() {
       spellcheck: false,
     },
   });
+  if (process.platform === 'win32') {
+    // The name and icon in the taskbar right-click menu ("Drift", not "Electron").
+    win.setAppDetails({
+      appId: 'app.drift.browser',
+      relaunchDisplayName: 'Drift',
+      appIconPath: process.execPath,
+      appIconIndex: 0,
+      relaunchCommand: app.isPackaged ? `"${process.execPath}"` : `"${process.execPath}" "${app.getAppPath()}"`,
+    });
+  }
   win.loadFile(path.join(__dirname, 'index.html'));
   win.once('ready-to-show', () => win.show());
+  win.on('focus', () => { applyGamePriority(); send('app:focus', true); });
+  win.on('blur', () => { applyGamePriority(); send('app:focus', false); });
 
   // Drift draws its own close confirmation; the window only really closes once the user confirms.
   win.on('close', (e) => {
@@ -548,6 +568,16 @@ function registerIpc() {
   ipcMain.handle('game:get', () => ({ active: !!gameActive, game: gameActive }));
   ipcMain.handle('game:toggle', () => { games.setManual(!gameActive); return { active: !!gameActive, game: gameActive }; });
 
+  // Warm up DNS + TLS for where the user is probably about to go (address bar suggestions).
+  const preconnected = new Map();
+  ipcMain.on('net:preconnect', (_e, url) => {
+    try {
+      const origin = new URL(url).origin;
+      if (!/^https?:/.test(origin) || Date.now() - (preconnected.get(origin) || 0) < 10000) return;
+      preconnected.set(origin, Date.now());
+      session.defaultSession.preconnect({ url: origin, numSockets: 1 });
+    } catch { /* not a URL */ }
+  });
   ipcMain.handle('net:https-fallback', (_e, url) => net$?.httpsFallback(url) || null);
 
   ipcMain.handle('vpn:test', async () => {

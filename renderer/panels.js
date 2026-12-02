@@ -332,11 +332,19 @@ const Vpn = {
     if (!p) return;
     const ipEl = $('#vpn-ip', p);
     const test = async () => {
+      ipEl.className = 'note';
       ipEl.textContent = 'Checking your IP…';
       const r = await window.drift.testVpn();
       if (!ipEl.isConnected) return;
-      ipEl.innerHTML = r.ok ? `Your IP: <b>${esc(r.ip)}</b> · ${esc(r.city ? r.city + ', ' : '')}${esc(r.country || '')}${r.isp ? ' · ' + esc(r.isp) : ''} <em>(${r.ms} ms)</em>`
-        : `<span class="danger-text">Can't connect: ${esc(r.error)}</span>`;
+      if (!r.ok) {
+        ipEl.innerHTML = `<span class="danger-text">Can't connect: ${esc(r.error)}</span>`;
+        return;
+      }
+      const on = D.settings.vpnEnabled && D.settings.vpnHost;
+      const where = [[r.city, r.country].filter(Boolean).join(', '), r.isp].filter(Boolean).join(' · ');
+      ipEl.className = 'vpn-ip';
+      ipEl.innerHTML = `<div class="ip-head"><span>${on ? 'Websites see' : 'Your IP (not hidden)'}</span><span class="ip-ms">${r.ms} ms</span></div>
+        <span class="ip-addr">${esc(r.ip)}</span>${where ? `<span class="ip-where">${esc(where)}</span>` : ''}`;
     };
     if (s.vpnEnabled && configured) test();
     $('#vpn-test', p).onclick = test;

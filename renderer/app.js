@@ -19,7 +19,7 @@ function applyAccent(color) {
 
 function applyAnimations() {
   const s = D.settings;
-  const off = !s.animations || (D.game.active && s.gameModeNoAnimations);
+  const off = !s.animations || (D.game.active && s.gameModeNoAnimations && !D.focused);
   document.body.classList.toggle('no-anim', off);
   document.documentElement.style.setProperty('--speed', s.animationSpeed || 1);
 }
@@ -29,7 +29,7 @@ function onSettingsChanged() {
   applyAccent(s.accent);
   applyAnimations();
   document.body.classList.toggle('compact', !!s.compactMode);
-  document.documentElement.style.setProperty('--tab-w', `${s.tabWidth || 220}px`);
+  document.documentElement.style.setProperty('--tab-w', `${s.tabWidth || 260}px`);
   $('#home').hidden = !s.showHomeButton;
   $('#address').placeholder = `Search ${ENGINES[s.searchEngine]?.name || 'Google'} or type a URL`;
   renderBookmarksBar();
@@ -149,6 +149,8 @@ window.drift.onBookmarks((b) => {
   updateToolbar();
   if (Drawer.panel === 'bookmarks') Drawer.render();
 });
+D.focused = true; // Drift opens in front; focus events keep this current.
+window.drift.onFocus((f) => { D.focused = f; applyAnimations(); });
 window.drift.onGame((st) => { Game.apply(st, { announce: true }); Hud.start(); });
 window.drift.onDownload((d) => Downloads.update(d));
 window.drift.onBlocked((counts) => {

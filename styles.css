@@ -33,7 +33,7 @@
   --ease: cubic-bezier(.2, .8, .2, 1);
   --spring: cubic-bezier(.34, 1.4, .5, 1);
 
-  --tab-w: 220px;
+  --tab-w: 260px;
   --title-h: 42px;
   --tool-h: 48px;
   --bm-h: 32px;
@@ -85,14 +85,12 @@ i.ic { width: 18px; height: 18px; flex: none; display: inline-block; }
   display: flex;
   align-items: flex-end;
   height: var(--title-h);
-  padding: 0 146px 0 0; /* room for the window controls */
+  padding: 0 146px 0 8px; /* room for the window controls */
   background: var(--bg);
   -webkit-app-region: drag;
   position: relative;
   z-index: 3;
 }
-#brand { align-self: center; width: 44px; display: grid; place-items: center; }
-#brand img { width: 22px; height: 22px; display: block; filter: drop-shadow(0 2px 6px #0008); }
 
 #tabs {
   display: flex;
@@ -114,9 +112,13 @@ i.ic { width: 18px; height: 18px; flex: none; display: inline-block; }
   display: flex;
   align-items: center;
   gap: 8px;
+  /* Full width while there's room; all tabs shrink evenly as more open, down to icon size. */
   flex: 0 1 var(--tab-w);
-  min-width: 52px;
+  /* Explicit width: container-type hides content size, so the strip needs this to size itself. */
+  width: var(--tab-w);
+  min-width: 40px;
   max-width: var(--tab-w);
+  container-type: inline-size;
   height: 36px;
   padding: 0 6px 0 12px;
   border-radius: 10px 10px 0 0;
@@ -182,6 +184,16 @@ i.ic { width: 18px; height: 18px; flex: none; display: inline-block; }
 .tab.pinned .tab-title, .tab.pinned .tab-close { display: none; }
 .tab.pinned .tab-audio { position: absolute; right: 0; bottom: 2px; width: 16px; height: 16px; }
 #tabs.many .tab:not(.active):not(.pinned) .tab-close { display: none; }
+/* Squeezed tabs: drop the close button first, then the title, keeping the icon. */
+@container (max-width: 110px) {
+  .tab:not(.active) .tab-close { display: none; }
+}
+@container (max-width: 50px) {
+  .tab-title { display: none; }
+  .tab-ic { margin: 0 auto; }
+  .tab.active:not(.pinned) .tab-ic { display: none; }
+  .tab.active:not(.pinned) .tab-close { margin: 0 auto; opacity: 1; }
+}
 
 /* ============================================================
    Buttons
@@ -549,8 +561,14 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
 .popover.show { opacity: 1; transform: none; }
 .popover h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font: 600 15px/1.2 var(--font-display); }
 .popover h3 svg.ic { color: var(--accent-hi); }
-.popover .note { color: var(--muted); font-size: 12.5px; margin: 10px 0 0; display: flex; gap: 6px; align-items: flex-start; }
-.popover .note svg.ic { width: 15px; height: 15px; }
+.popover .note { color: var(--muted); font-size: 12.5px; line-height: 1.5; margin: 10px 0 0; overflow-wrap: anywhere; }
+.popover .note svg.ic { width: 15px; height: 15px; vertical-align: -3px; margin-right: 5px; }
+/* VPN "what websites see" card */
+.vpn-ip { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+.vpn-ip .ip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 3px; }
+.vpn-ip .ip-ms { font-variant-numeric: tabular-nums; color: var(--faint); white-space: nowrap; }
+.vpn-ip .ip-addr { display: block; color: var(--text); font-weight: 600; font-size: 13px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.vpn-ip .ip-where { display: block; margin-top: 2px; }
 .popover .note b { color: var(--text); }
 .popover .toggle-row { padding: 9px 0; border-bottom: 1px solid var(--line); }
 .popover .field { width: 100%; }

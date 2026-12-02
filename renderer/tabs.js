@@ -14,7 +14,7 @@ const Tabs = {
 function startUrl(intro = false) {
   const s = D.settings;
   const quick = s.newTabQuickLinks ? D.bookmarks.slice(0, 8).map((b) => ({ u: b.url, t: b.title, i: b.icon })) : [];
-  const cfg = { e: s.searchEngine, a: s.accent, n: s.animations && !D.game.active, c: s.newTabClock, q: quick, ql: s.newTabQuickLinks, i: intro || undefined };
+  const cfg = { e: s.searchEngine, a: s.accent, n: s.animations && !(D.game.active && s.gameModeNoAnimations && !D.focused), c: s.newTabClock, q: quick, ql: s.newTabQuickLinks, i: intro || undefined };
   return `${D.START_URL}#${encodeURIComponent(JSON.stringify(cfg))}`;
 }
 

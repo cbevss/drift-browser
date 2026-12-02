@@ -23,7 +23,7 @@ const SETTINGS_SCHEMA = [
     { key: 'animations', type: 'toggle', label: 'Animations', desc: 'Tab, panel and menu animations. Turn off for an instant, zero-motion UI' },
     { key: 'animationSpeed', type: 'seg', label: 'Animation speed', options: [[0.6, 'Snappy'], [1, 'Normal'], [1.5, 'Relaxed']], when: (s) => s.animations },
     { key: 'compactMode', type: 'toggle', label: 'Compact mode', desc: 'Slimmer toolbar and bookmarks bar' },
-    { key: 'tabWidth', type: 'range', label: 'Tab width', min: 140, max: 300, step: 10, unit: 'px' },
+    { key: 'tabWidth', type: 'range', label: 'Tab width', desc: 'Width of each tab while there is room. Tabs shrink automatically when lots are open', min: 160, max: 360, step: 10, unit: 'px' },
     { key: 'showBookmarksBar', type: 'toggle', label: 'Bookmarks bar', desc: 'Ctrl+Shift+B' },
     { key: 'showHomeButton', type: 'toggle', label: 'Home button' },
     { key: 'newTabQuickLinks', type: 'toggle', label: 'Bookmarks on the new tab page' },

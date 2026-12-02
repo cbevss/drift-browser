@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('drift', {
   onSettings: on('settings:changed'),
   onBookmarks: on('bookmarks:changed'),
   onGame: on('game:changed'),
+  onFocus: on('app:focus'),
+  preconnect: (url) => ipcRenderer.send('net:preconnect', url),
   onDownload: on('downloads:update'),
   onBlocked: on('adblock:blocked'),
   onConfirmClose: on('app:confirm-close'),

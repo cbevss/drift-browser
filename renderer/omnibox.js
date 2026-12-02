@@ -59,12 +59,16 @@ const Omni = {
     const direct = toUrl(text);
     if (direct && !direct.startsWith(engine.url)) base.unshift({ kind: 'url', url: direct, label: prettyUrl(direct), sub: 'Go to address' });
     this.render(base);
+    // Open the connection now so the page starts loading the instant Enter is pressed.
+    window.drift.preconnect(direct && !direct.startsWith(engine.url) ? direct : engine.url);
     const { local, remote } = await window.drift.suggest(text);
     if (id !== this.reqId || document.activeElement !== this.input) return;
     const items = [...base];
     for (const l of local) items.push({ kind: l.kind, url: l.url, label: l.title || l.url, sub: prettyUrl(l.url), icon: l.icon });
     for (const r of remote) if (r.toLowerCase() !== text.toLowerCase()) items.push({ kind: 'search', text: r, label: r, sub: '' });
     this.render(items.slice(0, 11));
+    const top = items.find((it) => it.url);
+    if (top && (top.kind === 'bookmark' || top.kind === 'history')) window.drift.preconnect(top.url);
   },
 
   render(items) {
@@ -135,6 +139,7 @@ Omni.input.addEventListener('focus', () => {
   if (t && !isInternal(t.url) && searchQueryOf(t.url) == null) Omni.input.value = prettyUrl(t.url);
   Omni.input.select();
   $('#omnibox').classList.add('focused');
+  window.drift.preconnect((ENGINES[D.settings.searchEngine] || ENGINES.google).url);
 });
 Omni.input.addEventListener('blur', () => {
   $('#omnibox').classList.remove('focused');
@@ -154,6 +159,10 @@ Omni.input.addEventListener('keydown', (e) => {
 $('#address-form').addEventListener('submit', (e) => {
   e.preventDefault();
   Omni.go(Omni.sel >= 0 ? Omni.items[Omni.sel] : null);
+});
+Omni.drop.addEventListener('mouseover', (e) => {
+  const it = Omni.items[+e.target.closest('.sug')?.dataset.i];
+  if (it?.url) window.drift.preconnect(it.url);
 });
 Omni.drop.addEventListener('mousedown', (e) => {
   const n = e.target.closest('.sug');
