@@ -1,40 +1,60 @@
 {
-  "manifest_version": 2,
-  "name": "Drift",
-  "version": "2.0.0",
-  "description": "Drift's built-in features.",
-  "browser_specific_settings": {
-    "gecko": {
-      "id": "drift@drift.app"
-    }
-  },
-  "permissions": [
-    "storage",
-    "tabs"
-  ],
-  "chrome_url_overrides": {
-    "newtab": "newtab/start.html"
-  },
-  "background": {
-    "scripts": [
-      "price/background.js"
-    ]
-  },
-  "content_scripts": [
-    {
-      "matches": [
-        "https://*/*"
-      ],
-      "js": [
-        "price/detect.js"
-      ],
-      "run_at": "document_idle"
-    }
-  ],
-  "page_action": {
-    "default_title": "Find this cheaper",
-    "default_popup": "price/popup.html",
-    "default_icon": "price/tag.svg",
-    "browser_style": false
-  }
+    "manifest_version":  2,
+    "name":  "Drift",
+    "version":  "2.0.0",
+    "description":  "Drift\u0027s built-in features.",
+    "browser_specific_settings":  {
+                                      "gecko":  {
+                                                    "id":  "drift@drift.app"
+                                                }
+                                  },
+    "permissions":  [
+                        "storage",
+                        "tabs"
+                    ],
+    "chrome_url_overrides":  {
+                                 "newtab":  "newtab/start.html"
+                             },
+    "background":  {
+                       "scripts":  [
+                                       "price/background.js"
+                                   ]
+                   },
+    "content_scripts":  [
+                            {
+                                "matches":  [
+                                                "https://*/*"
+                                            ],
+                                "js":  [
+                                           "price/detect.js"
+                                       ],
+                                "run_at":  "document_idle"
+                            },
+                            {
+                                "matches":  [
+                                                "https://*/*",
+                                                "http://*/*"
+                                            ],
+                                "js":  [
+                                           "verify/verify.js"
+                                       ],
+                                "run_at":  "document_start"
+                            },
+                            {
+                                "matches":  [
+                                                "https://*/*",
+                                                "http://*/*"
+                                            ],
+                                "js":  [
+                                           "passkey/passkey.js"
+                                       ],
+                                "run_at":  "document_idle"
+                            }
+                        ],
+    "page_action":  {
+                        "default_title":  "Find this cheaper",
+                        "default_popup":  "price/popup.html",
+                        "default_icon":  "price/tag.svg",
+                        "browser_style":  false
+                    }
 }

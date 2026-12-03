@@ -17,7 +17,8 @@
   "nsis": {
     "oneClick": false,
     "perMachine": false,
-    "allowToChangeInstallationDirectory": true,
+    "allowToChangeInstallationDirectory": false,
+    "include": "gecko/installer.nsh",
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
     "shortcutName": "Drift"

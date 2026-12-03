@@ -129,7 +129,7 @@
   .tab-icon-image { border-radius: 3px; }
   #tabs-newtab-button, #new-tab-button {
     list-style-image: icon(plus) !important;
-    margin-bottom: 4px !important; align-self: center;
+    margin-block: 0 !important; align-self: center;
   }
   #tabs-newtab-button > .toolbarbutton-icon, #new-tab-button > .toolbarbutton-icon {
     width: 28px !important; height: 28px !important; padding: 6px !important; border-radius: 8px !important;
@@ -264,7 +264,7 @@
   }
   #drift-game-button, #drift-vpn-button { position: relative; }
   #drift-hud {
-    -moz-box-align: center; align-items: center;
+    -moz-box-align: center; align-items: center; align-self: center;
     height: 28px; padding: 0 10px !important; margin: 0 4px !important; border-radius: 8px;
     border: 1px solid var(--line); background: var(--bg-3); display: flex; gap: 8px;
     font: 600 11.5px/1 var(--mono); color: var(--muted); appearance: none;
@@ -325,6 +325,34 @@
     font: 600 13px var(--font); box-shadow: 0 4px 14px -6px var(--accent-glow);
   }
   .drift-btn:hover { filter: brightness(1.12); }
+  .drift-btn.ghost { background: var(--bg-4); color: var(--text); border: 1px solid var(--line-2); box-shadow: none; font-weight: 500; }
+  .drift-btn.ghost:hover { background: var(--bg-5); filter: none; }
+  #drift-game-panel { --panel-padding: 0; }
+  #drift-game-panel .drift-panel { width: 340px; }
+  .drift-hero { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 12px; background: var(--bg-3); border: 1px solid var(--line); }
+  .drift-hero b { display: block; font-weight: 600; }
+  .drift-hero small { color: var(--muted); font-size: 12px; }
+  .drift-power {
+    appearance: none; flex: none; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line-2);
+    background: var(--bg-4) icon(gamepad) center / 22px no-repeat; -moz-context-properties: fill; fill: var(--muted);
+    transition: background-color var(--t2, 200ms), box-shadow var(--t2, 200ms);
+  }
+  .drift-power:hover { border-color: var(--accent-line); }
+  .drift-hero.on .drift-power { background-color: var(--accent); border-color: transparent; fill: #fff; box-shadow: 0 0 18px -2px var(--accent-glow); }
+  .drift-panel label.drift-switch-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; color: var(--text); font-size: 13px; }
+  .drift-switch-row span { display: flex; flex-direction: column; gap: 2px; }
+  .drift-switch-row b { font-weight: 500; }
+  .drift-switch-row small { color: var(--muted); font-size: 11.5px; }
+  .drift-panel input.drift-switch {
+    appearance: none; flex: none; width: 40px; height: 23px; padding: 0; border-radius: 23px; border: 0; margin: 0;
+    background: var(--bg-5); position: relative;
+  }
+  .drift-panel input.drift-switch::before {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 17px; height: 17px; border-radius: 50%;
+    background: #cfd3dc; transition: transform 200ms cubic-bezier(.34, 1.4, .5, 1);
+  }
+  .drift-panel input.drift-switch:checked { background: var(--accent); }
+  .drift-panel input.drift-switch:checked::before { transform: translateX(17px); background: #fff; }
 }
 
 @-moz-document url("chrome://browser/content/browser.xhtml") {
@@ -371,4 +399,5 @@
   @keyframes drift-pop { from { transform: scale(.6); opacity: 0; } }
   .drift-btn.ghost { background: var(--bg-4); color: var(--text); }
   #drift-appmenu-settings { list-style-image: icon(settings); }
+  #drift-appmenu-settings > .toolbarbutton-icon { width: 16px !important; height: 16px !important; }
 }

@@ -309,21 +309,64 @@ function vpnPanel(win, anchor) {
   panel.openPopup(anchor, 'bottomright topright', 0, 0, false, false);
 }
 
+function gamePanel(win, anchor) {
+  const doc = win.document;
+  let panel = doc.getElementById('drift-game-panel');
+  if (!panel) {
+    panel = doc.createXULElement('panel');
+    panel.id = 'drift-game-panel';
+    panel.setAttribute('type', 'arrow');
+    panel.setAttribute('role', 'dialog');
+    const box = doc.createElementNS(HTML, 'div');
+    box.className = 'drift-panel';
+    box.setHTMLUnsafe(`
+      <h3>Game mode</h3>
+      <div class="drift-hero" id="drift-gm-hero">
+        <button class="drift-power" id="drift-gm-power" title="Turn game mode on or off"></button>
+        <div><b id="drift-gm-title"></b><small id="drift-gm-sub"></small></div>
+      </div>
+      <label class="drift-switch-row"><span><b>Auto-detect games</b><small>Steam, Epic, Riot, Ubisoft, EA, Battle.net, Roblox and more</small></span><input type="checkbox" class="drift-switch" id="drift-gm-auto"></label>
+      <p class="drift-muted">While on: background tabs sleep, Drift drops to low CPU priority and animations pause.</p>
+      <div class="drift-row"><span></span><button class="drift-btn ghost" id="drift-gm-cfg">Game mode settings</button></div>`);
+    panel.appendChild(box);
+    doc.getElementById('mainPopupSet').appendChild(panel);
+    const $ = (id) => doc.getElementById(id);
+    const sync = () => {
+      const on = !!game.active, auto = pref('drift.gamemode.auto', true);
+      $('drift-gm-hero').classList.toggle('on', on);
+      $('drift-gm-title').textContent = on ? 'Game mode on' : 'Game mode off';
+      $('drift-gm-sub').textContent = on ? (game.active !== 'Manual' ? `Detected: ${game.active}` : 'Turned on manually') : auto ? 'Watching for games…' : 'Auto-detect is off';
+      $('drift-gm-auto').checked = auto;
+    };
+    panel.addEventListener('popupshowing', sync);
+    $('drift-gm-power').addEventListener('click', () => { toggleGame(); sync(); panel.hidePopup(); });
+    $('drift-gm-auto').addEventListener('change', (e) => P.setBoolPref('drift.gamemode.auto', e.target.checked));
+    $('drift-gm-cfg').addEventListener('click', () => { panel.hidePopup(); openSettings(win, 'game'); });
+  }
+  panel.openPopup(anchor, 'bottomright topright', 0, 0, false, false);
+}
+
 /* ------------------------------------------------------------------ */
-/* Widgets                                                             */
+/* Widgets                                                            */
 /* ------------------------------------------------------------------ */
 function createWidgets() {
   const CUI = lazy.CustomizableUI;
   CUI.createWidget({
     id: 'drift-vpn-button', type: 'button', label: 'VPN', tooltiptext: 'VPN', removable: true,
     defaultArea: CUI.AREA_NAVBAR,
-    onCommand: (e) => vpnPanel(e.target.ownerGlobal, e.target),
+    onCommand: (e) => {
+      const win = e?.view || e?.target?.ownerDocument?.defaultView || Services.wm.getMostRecentWindow('navigator:browser');
+      vpnPanel(win, win.document.getElementById('drift-vpn-button'));
+    },
     onCreated: () => Services.tm.dispatchToMainThread(refreshVpnButtons),
   });
   CUI.createWidget({
     id: 'drift-game-button', type: 'button', label: 'Game mode', tooltiptext: 'Game mode (Ctrl+Shift+G)', removable: true,
     defaultArea: CUI.AREA_NAVBAR,
-    onCommand: () => toggleGame(),
+    onCommand: (e) => {
+      const win = e?.view || e?.target?.ownerDocument?.defaultView || Services.wm.getMostRecentWindow('navigator:browser');
+      gamePanel(win, win.document.getElementById('drift-game-button'));
+    },
     onCreated: (node) => node.toggleAttribute('checked', !!game.active),
   });
   CUI.createWidget({
@@ -415,9 +458,9 @@ function setupFolders(win) {
 /* Drift settings (chrome://drift/content/settings.html)               */
 /* ------------------------------------------------------------------ */
 export const SETTINGS_URL = 'chrome://drift/content/settings.html';
-export function openSettings(win) {
+export function openSettings(win, section) {
   win = win || Services.wm.getMostRecentWindow('navigator:browser');
-  win.switchToTabHavingURI(SETTINGS_URL, true, { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });
+  win.switchToTabHavingURI(SETTINGS_URL + (section ? '#' + section : ''), true, { ignoreFragment: 'whenComparingAndReplace', triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });
 }
 
 function setupSettingsEntry(win) {
@@ -463,6 +506,72 @@ function applyHud() {
 /* Auto-updates from GitHub Releases (same feed as the original Drift) */
 /* ------------------------------------------------------------------ */
 export const DRIFT_VERSION = '@VERSION@';
+
+/* ------------------------------------------------------------------ */
+/* One folder: %LOCALAPPDATA%\Programs\Drift holds App, Profile and Updates     */
+/* ------------------------------------------------------------------ */
+export const DRIFT_HOME = PathUtils.join(Services.dirsvc.get('LocalAppData', Ci.nsIFile).path, 'Programs', 'Drift');
+const HOME_PROFILE = PathUtils.join(DRIFT_HOME, 'Profile');
+const nsFile = (p) => { const f = Cc['@mozilla.org/file/local;1'].createInstance(Ci.nsIFile); f.initWithPath(p); return f; };
+
+// The profile another Drift install (e.g. Program Files or Programs\Drift) used, from Firefox's install list.
+function oldDriftProfile(appDir) {
+  // Each profile's compatibility.ini names the app folder that last ran it. Pick the most
+  // recently used profile that an earlier Drift install (any other ...\Drift folder) ran.
+  let best = null, bestTime = 0;
+  try {
+    const parser = Cc['@mozilla.org/xpcom/ini-parser-factory;1'].getService(Ci.nsIINIParserFactory);
+    const ps = Cc['@mozilla.org/toolkit/profile-service;1'].getService(Ci.nsIToolkitProfileService);
+    for (const prof of ps.profiles) {
+      try {
+        const dir = prof.rootDir;
+        const compat = dir.clone(); compat.append('compatibility.ini');
+        const prefs = dir.clone(); prefs.append('prefs.js');
+        if (!compat.exists() || !prefs.exists()) continue;
+        const ran = parser.createINIParser(compat).getString('Compatibility', 'LastPlatformDir');
+        if (!/\\Drift(\\App)?$/i.test(ran) || ran.toLowerCase() === appDir.toLowerCase()) continue;
+        if (prefs.lastModifiedTime > bestTime) { bestTime = prefs.lastModifiedTime; best = dir.path; }
+      } catch {}
+    }
+  } catch {}
+  return best;
+}
+
+// Returns true when Drift is restarting into %LOCALAPPDATA%\Programs\Drift\Profile.
+function moveToHome() {
+  if (!updatesSupported() || Services.env.get('DRIFT_TEST_SHOT')) return false; // only installed copies
+  const svc = Cc['@mozilla.org/toolkit/profile-service;1'].getService(Ci.nsIToolkitProfileService);
+  const cur = PathUtils.profileDir;
+  if (cur.toLowerCase() === HOME_PROFILE.toLowerCase()) return false;
+  if (!svc.currentProfile) return false; // started with -profile: leave it alone
+  const appDir = Services.dirsvc.get('GreD', Ci.nsIFile).path;
+  const fresh = !nsFile(PathUtils.join(HOME_PROFILE, 'prefs.js')).exists();
+  const source = fresh ? (oldDriftProfile(appDir) || cur) : null;
+  try {
+    let prof = null;
+    for (const p of svc.profiles) if (p.rootDir.path.toLowerCase() === HOME_PROFILE.toLowerCase()) prof = p;
+    if (!prof) {
+      let name = 'Drift', n = 1;
+      for (const p of svc.profiles) if (p.name === name) name = 'Drift ' + (++n);
+      prof = svc.createProfile(nsFile(HOME_PROFILE), name, ''); // Firefox 161: (root, name, storeID)
+    }
+    svc.defaultProfile = prof;
+    svc.flush();
+  } catch (e) { console.error('Drift: could not set up the profile folder', e); return false; }
+  // Copy once Drift has closed (the profile files are in use until then), then reopen.
+  const q = (s) => "'" + s.replace(/'/g, "''") + "'";
+  const exe = Services.dirsvc.get('XREExeF', Ci.nsIFile).path;
+  const script = `$e=${q(exe)};for($i=0;$i -lt 60 -and (Get-Process drift -ErrorAction SilentlyContinue|?{$_.Path -eq $e});$i++){Start-Sleep 1};` +
+    (source ? `robocopy ${q(source)} ${q(HOME_PROFILE)} /E /R:1 /W:1 /XF parent.lock /NFL /NDL /NJH /NJS | Out-Null;` : '') +
+    `Start-Process -FilePath $e`;
+  const proc = Cc['@mozilla.org/process/util;1'].createInstance(Ci.nsIProcess);
+  proc.init(nsFile(PathUtils.join(Services.env.get('SystemRoot') || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')));
+  proc.startHidden = true;
+  const args = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', script];
+  proc.runw(false, args, args.length);
+  Services.startup.quit(Ci.nsIAppStartup.eForceQuit);
+  return true;
+}
 const FEED = 'https://github.com/cbevss/drift-browser/releases/latest/download/';
 export const update = { status: 'idle', version: null, error: null, percent: 0 };
 let updateFile = null;
@@ -511,7 +620,7 @@ export async function checkForUpdate() {
     for (const p of parts) { data.set(p, at); at += p.length; }
     const digest = new Uint8Array(await win.crypto.subtle.digest('SHA-512', data));
     if (win.btoa(String.fromCharCode(...digest)) !== sha512) throw new Error('The download didn’t match the release, so it was thrown away');
-    const dir = PathUtils.join(PathUtils.tempDir, 'drift-update');
+    const dir = PathUtils.join(DRIFT_HOME, 'Updates');
     await IOUtils.makeDirectory(dir, { ignoreExisting: true });
     updateFile = PathUtils.join(dir, file.replace(/[\/]/g, '_'));
     await IOUtils.write(updateFile, data);
@@ -531,7 +640,7 @@ function runUpdateOnQuit() {
     const q = (s) => "'" + s.replace(/'/g, "''") + "'";
     const app = Services.dirsvc.get('XREExeF', Ci.nsIFile).path;
     const script = `$e=${q(app)};for($i=0;$i -lt 120 -and (Get-Process drift -ErrorAction SilentlyContinue|?{$_.Path -eq $e});$i++){Start-Sleep 1};` +
-      `Start-Process -FilePath ${q(updateFile)} -ArgumentList '--updated','/S'`;
+      `Start-Process -FilePath ${q(updateFile)} -ArgumentList '--updated','/S','/currentuser'`;
     const ps = Cc['@mozilla.org/file/local;1'].createInstance(Ci.nsIFile);
     ps.initWithPath(PathUtils.join(Services.env.get('SystemRoot') || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'));
     const proc = Cc['@mozilla.org/process/util;1'].createInstance(Ci.nsIProcess);
@@ -615,6 +724,7 @@ function setupWindow(win) {
 }
 
 export function start() {
+  if (moveToHome()) return;
   createWidgets();
   configureGameMode();
   P.addObserver('drift.gamemode.', () => configureGameMode());
@@ -635,4 +745,4 @@ export function start() {
 
 // For tests.
 export { toggleGame, applyVpn, vpnOn, game };
-export const _test = { toggleGame, applyVpn, vpnOn, hud: () => hudText, game, readyUpdate: (f) => { updateFile = f; setUpdate({ status: 'ready' }); } };
+export const _test = { toggleGame, applyVpn, vpnOn, hud: () => hudText, game, vpnPanel, readyUpdate: (f) => { updateFile = f; setUpdate({ status: 'ready' }); } };
