@@ -17,9 +17,20 @@
     if (cfg.a) document.documentElement.style.setProperty('--accent', cfg.a);
     if (cfg.n !== false) document.body.classList.add('anim');
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (cfg.i && cfg.n !== false && !reduceMotion) {
-      document.body.classList.add('intro');
-      playIntro();
+    // Play the launch animation on the first start page each time Drift opens.
+    // storage.session is cleared when Drift closes, so the flag resets every launch.
+    if (cfg.n !== false && !reduceMotion) {
+      const logo = document.getElementById('logo');
+      logo.style.visibility = 'hidden'; // don't flash the finished logo before deciding
+      (async () => {
+        let first = !!cfg.i;
+        try {
+          const { introPlayed } = await browser.storage.session.get('introPlayed');
+          if (!introPlayed) { first = true; await browser.storage.session.set({ introPlayed: true }); }
+        } catch {}
+        logo.style.visibility = '';
+        if (first) { document.body.classList.add('intro'); playIntro(); }
+      })();
     }
 
     /* Launch animation: the dot writes "drift" letter by letter, then lands as the full stop. */

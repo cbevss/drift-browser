@@ -85,8 +85,9 @@
     padding-top: 6px !important;
     min-height: 42px !important;
   }
-  .tabbrowser-tab:not([pinned]) { max-width: var(--tab-w) !important; min-width: 40px !important; }
-  .tabbrowser-tab[fadein]:not([pinned]):not([style*="max-width"]) { max-width: var(--tab-w) !important; }
+  /* Only open tabs: a closing tab loses [fadein] and Firefox waits for it to shrink to nothing
+     before removing it, so these sizes must not apply to it or it gets stuck. */
+  .tabbrowser-tab[fadein]:not([pinned], [closing]) { max-width: var(--tab-w) !important; min-width: 40px !important; }
   .tab-stack { min-height: 36px !important; }
   .tab-background {
     margin-block: 0 !important;
@@ -129,7 +130,8 @@
   .tab-icon-image { border-radius: 3px; }
   #tabs-newtab-button, #new-tab-button {
     list-style-image: icon(plus) !important;
-    margin-block: 0 !important; align-self: center;
+    /* Tabs have 6px top padding; the same offset centres the plus on the tabs' close cross. */
+    margin-block: 6px 0 !important; align-self: center;
   }
   #tabs-newtab-button > .toolbarbutton-icon, #new-tab-button > .toolbarbutton-icon {
     width: 28px !important; height: 28px !important; padding: 6px !important; border-radius: 8px !important;
