@@ -11,6 +11,7 @@ const { JsonStore, DEFAULT_SETTINGS } = require('./lib/store');
 const { GameDetector, setPriority } = require('./lib/gamemode');
 const { Network } = require('./lib/network');
 const { Updater } = require('./lib/updater');
+const { setupAutofill } = require('./lib/autofill');
 
 /* ------------------------------------------------------------------ */
 /* Startup flags (must happen before the app is ready)                 */
@@ -54,6 +55,7 @@ const history = new JsonStore(userData, 'history.json', []);
 const sessionStore = new JsonStore(userData, 'session.json', { tabs: [], active: 0 });
 const downloads = new Map(); // id -> { item, info }
 let downloadSeq = 1;
+let vault = null;
 const blockedCounts = new Map();
 let blockedFlush = null;
 
@@ -240,6 +242,9 @@ app.on('web-contents-created', (_e, contents) => {
     prefs.nodeIntegration = false;
     prefs.contextIsolation = true;
     prefs.sandbox = true;
+    // Lets the (sandboxed, isolated) password/card detector run inside iframes too — many
+    // card forms live in a payment provider's iframe. Node stays off.
+    prefs.nodeIntegrationInSubFrames = true;
     prefs.backgroundThrottling = settings().backgroundThrottling;
   });
 
@@ -692,6 +697,11 @@ app.whenReady().then(async () => {
   });
   hookDownloads(ses);
   registerIpc();
+  // Passwords & cards: detector in every page frame, vault encrypted with the OS keychain.
+  const { Vault } = require('./lib/vault');
+  vault = new Vault(userData);
+  setupAutofill({ vault, settings, send });
+  ses.setPreloads([path.join(__dirname, 'autofill-preload.js')]);
   createWindow();
   hookShortcuts(win.webContents);
   await applySettings(null);
@@ -699,6 +709,7 @@ app.whenReady().then(async () => {
 
 let cleaned = false;
 app.on('before-quit', (e) => {
+  vault?.flush();
   bookmarks.flush();
   sessionStore.flush();
   settingsStore.flush();

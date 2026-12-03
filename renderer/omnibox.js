@@ -220,5 +220,6 @@ function updateToolbar() {
   fileBtn.hidden = !t.url.startsWith('file:') || isInternal(t.url);
   fileBtn.title = `Show this file in ${fileManagerName()}`;
   Price.updateButton(t);
+  Autofill.update();
   Shield.updateBadge();
 }

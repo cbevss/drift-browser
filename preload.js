@@ -21,6 +21,20 @@ contextBridge.exposeInMainWorld('drift', {
   checkUpdate: invoke('update:check'),
   installUpdate: invoke('update:install'),
 
+  // passwords & cards
+  onAutofillPage: on('af:page'),
+  onAutofillFocus: on('af:focus'),
+  onAutofillOffer: on('af:offer'),
+  autofillSave: invoke('af:save'),
+  autofillDismiss: invoke('af:dismiss'),
+  fillLogin: invoke('af:fill-login'),
+  generatePassword: invoke('af:generate'),
+  useGenerated: invoke('af:use-generated'),
+  fillCard: invoke('af:fill-card'),
+  vaultList: invoke('vault:list'),
+  vaultCopy: invoke('vault:copy'),
+  vaultRemove: invoke('vault:remove'),
+
   // settings
   getSettings: invoke('settings:get'),
   setSettings: invoke('settings:set'),

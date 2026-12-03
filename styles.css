@@ -792,3 +792,62 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
 .about .btn { margin-top: 14px; }
 .about-actions { display: flex; gap: 8px; justify-content: center; }
 .about .update-line { font-size: 12.5px; }
+
+/* ============================================================
+   Passwords & payments
+   ============================================================ */
+#key-btn.on { color: var(--accent-hi); background: var(--accent-soft); }
+#key-btn.on svg { filter: drop-shadow(0 0 5px var(--accent-glow)); }
+.link-btn { background: none; border: 0; padding: 0; color: var(--muted); font: 500 12.5px var(--font); cursor: default; }
+.link-btn:hover { color: var(--text); text-decoration: underline; }
+.pop-actions .spacer { flex: 1; }
+.pop-actions:has(.spacer) { justify-content: flex-start; align-items: center; }
+
+.af-list { display: flex; flex-direction: column; gap: 4px; margin: 0 -6px; }
+.af-item {
+  display: flex; align-items: center; gap: 10px; padding: 7px 8px; border: 0; border-radius: 10px;
+  background: none; color: var(--text); text-align: left; font: inherit; width: 100%;
+}
+.af-item:hover { background: var(--bg-4); }
+.af-item:hover .af-go { color: var(--accent-hi); background: var(--accent-soft); }
+.af-av {
+  width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent-hi); font: 700 13px/1 var(--font);
+}
+.af-av.card { border-radius: 6px; width: 38px; height: 26px; font-size: 9.5px; letter-spacing: .02em; background: var(--bg-5); color: var(--text); }
+.af-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.af-txt b, .vault-txt b { font-weight: 500; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.af-txt small, .vault-txt small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.af-go { font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 9px; border-radius: 7px; flex: none; }
+
+.af-gen { margin-top: 6px; padding: 12px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.af-list + .af-gen { margin-top: 12px; }
+.af-gen-label { color: var(--muted); font-size: 12px; }
+.af-gen-row { display: flex; align-items: center; gap: 6px; }
+.af-gen code { flex: 1; min-width: 0; font: 600 15px/1.3 var(--mono); color: var(--text); letter-spacing: .03em; overflow-wrap: anywhere; user-select: all; }
+.af-gen .btn { justify-content: center; }
+.af-gen small { color: var(--faint); font-size: 11.5px; }
+.af-foot { margin-top: 12px; }
+
+.af-site { display: flex; align-items: center; gap: 8px; margin: -4px 0 4px; color: var(--muted); font-size: 13px; }
+.af-dots { display: flex; align-items: center; letter-spacing: .12em; color: var(--muted); height: 34px; }
+.af-cardviz {
+  position: relative; display: flex; flex-direction: column; gap: 14px; padding: 14px 16px; border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 55%, #0b0c10), #15171d 75%);
+  border: 1px solid var(--line-2); box-shadow: 0 10px 30px -14px var(--accent-glow);
+}
+.af-cardviz .b { font: 700 13px/1 var(--font-display); letter-spacing: .04em; }
+.af-cardviz .n { font: 500 16px/1 var(--mono); letter-spacing: .08em; }
+.af-cardviz .m { display: flex; justify-content: space-between; color: #ffffffb0; font-size: 12px; }
+
+.vault { padding: 6px 18px 16px; }
+.vault-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 8px; }
+.vault-head b { font-weight: 600; font-size: 13.5px; }
+.vault-head em { font-style: normal; color: var(--muted); font-weight: 500; margin-left: 4px; }
+.vault-head .field { width: 220px; height: 30px; }
+.vault-list { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.vault-row { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+.vault-row:last-child { border-bottom: 0; }
+.vault-row:hover { background: var(--bg-3); }
+.vault-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.vault-empty { color: var(--muted); font-size: 12.5px; margin: 0; padding: 12px; border: 1px dashed var(--line-2); border-radius: 12px; }

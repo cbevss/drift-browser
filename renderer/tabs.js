@@ -112,6 +112,9 @@ function makeView(tab, url) {
     if (newDoc) {
       tab.blocked = 0;
       tab.product = null;
+      tab.af = null;
+      tab.afSkip = null;
+      tab.afFrame = null;
       // New site → drop the old site's icon so the tab never shows the wrong one.
       if (hostOf(e.url) !== prevHost) tab.icon = '';
       renderTab(tab);

@@ -41,6 +41,14 @@ const SETTINGS_SCHEMA = [
     { key: 'clearCookiesOnExit', type: 'toggle', label: 'Clear cookies & site data when Drift closes', desc: 'Signs you out of sites' },
     { type: 'action', label: 'Clear browsing data', desc: 'History, cache, or cookies & site data', button: 'Choose…', run: () => clearDataDialog() },
   ] },
+  { id: 'passwords', title: 'Passwords & payments', icon: 'key', rows: [
+    { key: 'autofillPopups', type: 'toggle', label: 'Show sign-in and card popups', desc: 'When you click a login or card box, offer your saved passwords, a strong password, or saved cards' },
+    { key: 'savePasswords', type: 'toggle', label: 'Offer to save passwords', desc: 'After you sign in or sign up, ask whether to save the password' },
+    { key: 'suggestPasswords', type: 'toggle', label: 'Suggest strong passwords', desc: 'On sign-up and change-password forms', when: (s) => s.autofillPopups },
+    { key: 'saveCards', type: 'toggle', label: 'Offer to save cards', desc: 'Card number, name and expiry date. The security code (CVV) is never saved' },
+    { type: 'note', html: 'Passwords and card numbers are encrypted with your computer’s login (Windows or your Linux keyring) and never leave this computer. Drift fills a password only on the site it was saved for.' },
+    { type: 'vault' },
+  ] },
   { id: 'performance', title: 'Performance', icon: 'zap', rows: [
     { key: 'hardwareAcceleration', type: 'toggle', label: 'GPU hardware acceleration', desc: 'Smoother video and site animations. Turn off if you see glitches or want to keep the GPU free for games', restart: true },
     { key: 'smoothScrolling', type: 'toggle', label: 'Smooth scrolling', restart: true },
@@ -174,6 +182,8 @@ const Settings = {
         return `<div class="row">${text}<button class="btn ghost" data-action="${esc(r.label)}">${esc(r.button)}</button></div>`;
       case 'note':
         return `<div class="row note-row"><p>${r.html}</p></div>`;
+      case 'vault':
+        return '<div class="vault" id="vault-box"></div>';
       case 'shortcuts':
         return `<div class="shortcut-grid">${SHORTCUT_LIST.map(([a, k2]) => `<div><span>${esc(a)}</span><kbd>${esc(k2)}</kbd></div>`).join('')}</div>`;
       case 'about':
@@ -239,6 +249,8 @@ const Settings = {
       const row = SETTINGS_SCHEMA.flatMap((s) => s.rows).find((r) => r.type === 'action' && r.label === n.dataset.action);
       n.onclick = () => row?.run(n);
     });
+    const vaultBox = $('#vault-box', b);
+    if (vaultBox) renderVault(vaultBox);
     const upd = $('#check-update', b);
     if (upd) {
       upd.onclick = async () => {
