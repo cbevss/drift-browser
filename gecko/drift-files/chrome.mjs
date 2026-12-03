@@ -526,11 +526,19 @@ export async function checkForUpdate() {
 function runUpdateOnQuit() {
   if (update.status !== 'ready' || !updateFile) return;
   try {
-    const exe = Cc['@mozilla.org/file/local;1'].createInstance(Ci.nsIFile);
-    exe.initWithPath(updateFile);
+    // The installer gives up if Drift is still running, so a hidden PowerShell waits
+    // for every Drift process from this install to exit, then runs it silently.
+    const q = (s) => "'" + s.replace(/'/g, "''") + "'";
+    const app = Services.dirsvc.get('XREExeF', Ci.nsIFile).path;
+    const script = `$e=${q(app)};for($i=0;$i -lt 120 -and (Get-Process drift -ErrorAction SilentlyContinue|?{$_.Path -eq $e});$i++){Start-Sleep 1};` +
+      `Start-Process -FilePath ${q(updateFile)} -ArgumentList '--updated','/S'`;
+    const ps = Cc['@mozilla.org/file/local;1'].createInstance(Ci.nsIFile);
+    ps.initWithPath(PathUtils.join(Services.env.get('SystemRoot') || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'));
     const proc = Cc['@mozilla.org/process/util;1'].createInstance(Ci.nsIProcess);
-    proc.init(exe);
-    proc.runw(false, ['--updated', '/S'], 2); // silent install once Drift has closed
+    proc.init(ps);
+    proc.startHidden = true;
+    const args = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', script];
+    proc.runw(false, args, args.length);
   } catch {}
 }
 
@@ -627,4 +635,4 @@ export function start() {
 
 // For tests.
 export { toggleGame, applyVpn, vpnOn, game };
-export const _test = { toggleGame, applyVpn, vpnOn, hud: () => hudText, game };
+export const _test = { toggleGame, applyVpn, vpnOn, hud: () => hudText, game, readyUpdate: (f) => { updateFile = f; setUpdate({ status: 'ready' }); } };
