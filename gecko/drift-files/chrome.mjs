@@ -723,8 +723,58 @@ function setupWindow(win) {
   testShot(win);
 }
 
+/* Register Drift with Windows as a browser (per user), pointing at this copy of Drift.exe,
+ * so it shows up in Settings > Apps > Default apps. Rewritten on every start so a moved or
+ * updated install never leaves stale paths behind. */
+function registerBrowser() {
+  if (!updatesSupported()) return;
+  try {
+    const exe = Services.dirsvc.get('XREExeF', Ci.nsIFile).path;
+    const open = `"${exe}" -osint -url "%1"`;
+    const icon = `"${exe}",0`;
+    const set = (path, values) => {
+      const k = Cc['@mozilla.org/windows-registry-key;1'].createInstance(Ci.nsIWindowsRegKey);
+      k.create(k.ROOT_KEY_CURRENT_USER, path, k.ACCESS_WRITE);
+      for (const [name, v] of Object.entries(values)) k.writeStringValue(name, v);
+      k.close();
+    };
+    const C = 'Software\\Clients\\StartMenuInternet\\Drift';
+    set(C, { '': 'Drift' });
+    set(C + '\\DefaultIcon', { '': icon });
+    set(C + '\\shell\\open\\command', { '': `"${exe}"` });
+    set(C + '\\Capabilities', { ApplicationName: 'Drift', ApplicationDescription: 'Drift web browser', ApplicationIcon: icon });
+    set(C + '\\Capabilities\\URLAssociations', { http: 'DriftURL', https: 'DriftURL' });
+    const files = { '.html': 'DriftHTML', '.htm': 'DriftHTML', '.xhtml': 'DriftXHTML', '.svg': 'DriftSVG', '.pdf': 'DriftPDF' };
+    set(C + '\\Capabilities\\FileAssociations', files);
+    // List Drift under each type's "Open with" so Windows offers it for those files.
+    for (const [ext, id] of Object.entries(files)) set('Software\\Classes\\' + ext + '\\OpenWithProgids', { [id]: '' });
+    set(C + '\\Capabilities\\StartMenu', { StartMenuInternet: 'Drift' });
+    set('Software\\RegisteredApplications', { Drift: C + '\\Capabilities' });
+    for (const [id, desc, url] of [['DriftURL', 'Drift URL', true], ['DriftHTML', 'Drift HTML Document', false], ['DriftXHTML', 'Drift XHTML Document', false],
+      ['DriftSVG', 'Drift SVG Image', false], ['DriftPDF', 'Drift PDF Document', false]]) {
+      const base = 'Software\\Classes\\' + id;
+      set(base, url ? { '': desc, 'URL Protocol': '', FriendlyTypeName: desc } : { '': desc, FriendlyTypeName: desc });
+      set(base + '\\Application', { ApplicationName: 'Drift', ApplicationIcon: icon });
+      set(base + '\\DefaultIcon', { '': icon });
+      set(base + '\\shell\\open\\command', { '': open });
+    }
+  } catch (e) { console.error('Drift: could not register as a browser', e); }
+}
+
+// Opens Windows' default apps page for Drift, where it can be made the default browser.
+export function openDefaultAppsSettings() {
+  registerBrowser();
+  const proc = Cc['@mozilla.org/process/util;1'].createInstance(Ci.nsIProcess);
+  // explorer.exe treats the link as a folder path, so let the shell open it as a URL.
+  proc.init(nsFile(PathUtils.join(Services.env.get('SystemRoot') || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')));
+  proc.startHidden = true;
+  const args = ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', "Start-Process 'ms-settings:defaultapps?registeredAppUser=Drift'"];
+  proc.runw(false, args, args.length);
+}
+
 export function start() {
   if (moveToHome()) return;
+  registerBrowser();
   createWidgets();
   configureGameMode();
   P.addObserver('drift.gamemode.', () => configureGameMode());

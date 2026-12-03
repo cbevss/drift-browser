@@ -57,7 +57,7 @@ const SCHEMA = [
     toggle('browser.tabs.warnOnClose', 'Confirm before closing several tabs'),
     { type: 'action', label: 'Default browser', desc: 'Make links from other apps (Slate, Discord, Steam…) open in Drift', button: 'Make Drift default',
       run: () => {
-        try { Cc['@mozilla.org/browser/shell-service;1'].getService(Ci.nsIShellService).setDefaultBrowser(false); toast('Pick Drift in the Windows settings window that just opened', 'info'); }
+        try { drift.openDefaultAppsSettings(); toast('In the Windows window that opened, click Set default', 'info'); }
         catch { toast('Windows didn’t open its default apps settings. Open Settings › Apps › Default apps and pick Drift.', 'info'); }
       } },
   ] },
