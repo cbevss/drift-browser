@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome: resource:; style-src chrome: 'unsafe-inline'; img-src chrome: resource: data:">
+  <title>Settings</title>
+  <link rel="icon" href="resource://drift/addon/icon.png">
+  <link rel="stylesheet" href="chrome://drift/content/settings.css">
+  <script src="chrome://drift/content/icons.js"></script>
+  <script type="module" src="chrome://drift/content/settings.js"></script>
+</head>
+<body>
+  <div class="settings-shell">
+    <nav class="settings-nav" id="nav">
+      <div class="settings-title">Settings</div>
+    </nav>
+    <main class="settings-main">
+      <div class="settings-head">
+        <label class="settings-search"><svg class="ic" viewBox="0 0 24 24" id="search-ic"></svg><input id="filter" placeholder="Search settings" spellcheck="false"></label>
+      </div>
+      <div id="body"></div>
+    </main>
+  </div>
+  <div id="toasts"></div>
+</body>
+</html>

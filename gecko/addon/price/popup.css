@@ -1,0 +1,22 @@
+:root { --accent: #8b5cf6; --accent-hi: color-mix(in oklab, var(--accent) 72%, white); --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 55%, transparent); --bg: #0b0c10; --bg-3: #181b22; --bg-4: #20242d; --bg-5: #2a2f3a;
+  --line-2: #2f3441; --text: #e9ebf1; --muted: #8f95a5; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; width: 360px; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: var(--bg-3); color: var(--text); font: 13px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+h3 { margin: 0; font: 600 15px "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+.product { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--bg-4); }
+.product b { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.product span { color: var(--accent-hi); font-size: 12px; }
+label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 12px; }
+input { height: 34px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--bg); color: var(--text); font: inherit; outline: 0; }
+input:focus { border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft); }
+.stores { display: flex; flex-direction: column; gap: 2px; max-height: 300px; overflow-y: auto; }
+.store { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.store:hover, .store:focus-visible { background: var(--bg-4); outline: 0; }
+.store span { flex: 1; }
+.store em { font-style: normal; font-size: 10.5px; padding: 2px 6px; border-radius: 5px; background: var(--bg-5); color: var(--muted); }
+.store em.hot { background: var(--accent-soft); color: var(--accent-hi); }
+.row { display: flex; justify-content: space-between; gap: 8px; }
+.btn { height: 32px; padding: 0 14px; border-radius: 9px; border: 1px solid transparent; background: var(--accent); color: #fff; font: 600 13px inherit; cursor: pointer; }
+.btn.ghost { background: var(--bg-4); color: var(--text); border-color: var(--line-2); font-weight: 500; }
+.btn:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }

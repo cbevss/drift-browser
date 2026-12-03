@@ -1,0 +1,15 @@
+/* Google results: show "drift." in place of the Google logo.
+   Drift loads this as a browser stylesheet, so it applies before the page draws anything and the
+   Google logo never appears. Turned on and off with the "drift. logo on Google" setting. */
+@-moz-document regexp("https://www\\.google\\.[a-z.]+/search.*") {
+  :is(a#logo, a[href*="/webhp"]:has(svg, img):not(#search *, #rso *)) > *,
+  :is(a#logo, a[href*="/webhp"]:has(svg, img):not(#search *, #rso *)) :is(img, svg) { display: none !important; }
+  :is(a#logo, a[href*="/webhp"]:has(svg, img):not(#search *, #rso *)) {
+    display: inline-flex !important; align-items: center; text-decoration: none !important;
+    font: 800 27px/1 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif !important;
+    letter-spacing: -1.2px; white-space: nowrap; padding: 0 4px;
+    color: light-dark(#15171c, #eef0f6) !important;
+  }
+  :is(a#logo, a[href*="/webhp"]:has(svg, img):not(#search *, #rso *))::before { content: "drift"; }
+  :is(a#logo, a[href*="/webhp"]:has(svg, img):not(#search *, #rso *))::after { content: "."; color: #8b5cf6; text-shadow: 0 0 12px #8b5cf688; }
+}

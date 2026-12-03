@@ -1,0 +1,374 @@
+/* Drift's look for the browser window, matching the original Drift (styles.css).
+   icon(name) is replaced at build time with that icon from renderer/util.js. */
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  :root {
+    --accent: #8b5cf6;
+    --accent-hi: color-mix(in oklab, var(--accent) 72%, white);
+    --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+    --accent-line: color-mix(in srgb, var(--accent) 55%, transparent);
+    --accent-glow: color-mix(in srgb, var(--accent) 40%, transparent);
+    --bg: #0b0c10; --bg-2: #121419; --bg-3: #181b22; --bg-4: #20242d; --bg-5: #2a2f3a;
+    --line: #242833; --line-2: #2f3441;
+    --text: #e9ebf1; --muted: #8f95a5; --faint: #5d6372; --ok: #22c55e; --warn: #f59e0b;
+    --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+    --tab-w: 260px;
+
+    /* Firefox's own theme variables, set to Drift's colours. */
+    --toolbox-bgcolor: var(--bg) !important;
+    --toolbox-bgcolor-inactive: var(--bg) !important;
+    --toolbox-textcolor: var(--text) !important;
+    --toolbox-textcolor-inactive: var(--text) !important;
+    --toolbar-bgcolor: var(--bg-2) !important;
+    --toolbar-color: var(--text) !important;
+    --tab-selected-bgcolor: var(--bg-2) !important;
+    --tab-selected-textcolor: var(--text) !important;
+    --toolbar-field-background-color: var(--bg-3) !important;
+    --toolbar-field-focus-background-color: var(--bg) !important;
+    --toolbar-field-color: var(--text) !important;
+    --toolbar-field-focus-color: var(--text) !important;
+    --toolbar-field-border-color: var(--line) !important;
+    --toolbar-field-focus-border-color: var(--accent-line) !important;
+    --urlbar-box-bgcolor: var(--bg-3) !important;
+    --urlbar-box-focus-bgcolor: var(--bg-4) !important;
+    --urlbar-box-hover-bgcolor: var(--bg-4) !important;
+    --urlbar-box-text-color: var(--muted) !important;
+    --urlbar-min-height: 34px !important;
+    --urlbar-icon-border-radius: 8px !important;
+    --focus-outline-color: var(--accent) !important;
+    --color-accent-primary: var(--accent) !important;
+    --color-accent-primary-hover: color-mix(in oklab, var(--accent) 85%, white) !important;
+    --color-accent-primary-active: var(--accent-hi) !important;
+    --button-primary-bgcolor: var(--accent) !important;
+    --button-primary-color: #fff !important;
+    --arrowpanel-background: var(--bg-2) !important;
+    --arrowpanel-color: var(--text) !important;
+    --arrowpanel-border-color: var(--line-2) !important;
+    --arrowpanel-border-radius: 14px !important;
+    --panel-separator-color: var(--line) !important;
+    --chrome-content-separator-color: transparent !important;
+    --toolbarbutton-border-radius: 9px !important;
+    --toolbarbutton-inner-padding: 8px !important;
+    --toolbarbutton-outer-padding: 1px !important;
+    --toolbarbutton-hover-background: var(--bg-4) !important;
+    --toolbarbutton-active-background: var(--bg-5) !important;
+    --toolbarbutton-icon-fill: var(--text) !important;
+    --toolbarbutton-icon-fill-attention: var(--accent-hi) !important;
+    --tab-loading-fill: var(--accent) !important;
+    --tab-attention-icon-color: var(--accent) !important;
+    --tab-min-height: 36px !important;
+    --tab-block-margin: 0px !important;
+    --tab-border-radius: 10px !important;
+    --tab-hover-background-color: var(--bg-3) !important;
+    --tabs-navbar-separator-style: none !important;
+    --tab-selected-shadow: none !important;
+    --tab-selected-outline-color: transparent !important;
+    --lwt-tab-line-color: transparent !important;
+    --link-color: var(--accent-hi) !important;
+    accent-color: var(--accent);
+  }
+
+  #navigator-toolbox {
+    background: var(--bg) !important;
+    border-bottom: 0 !important;
+    font: 13px/1.35 var(--font);
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* ---------- Title bar and tabs ---------- */
+  #TabsToolbar { background: var(--bg) !important; min-height: 42px !important; }
+  #TabsToolbar .toolbar-items { align-items: flex-end !important; padding-left: 8px; }
+  #tabbrowser-tabs { min-height: 42px !important; border-inline-start: 0 !important; padding-inline-start: 0 !important; }
+  #tabbrowser-arrowscrollbox { min-height: 42px !important; }
+  .tabbrowser-tab {
+    padding-inline: 0 !important;
+    padding-top: 6px !important;
+    min-height: 42px !important;
+  }
+  .tabbrowser-tab:not([pinned]) { max-width: var(--tab-w) !important; min-width: 40px !important; }
+  .tabbrowser-tab[fadein]:not([pinned]):not([style*="max-width"]) { max-width: var(--tab-w) !important; }
+  .tab-stack { min-height: 36px !important; }
+  .tab-background {
+    margin-block: 0 !important;
+    border-radius: 10px 10px 0 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+    background: transparent !important;
+  }
+  .tabbrowser-tab:hover > .tab-stack > .tab-background:not([selected]) { background: var(--bg-3) !important; }
+  .tab-background[selected] { background: var(--bg-2) !important; }
+  /* The purple line along the top of the tab you're on. */
+  .tab-background[selected]::before {
+    content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 2px; border-radius: 0 0 3px 3px;
+    background: var(--accent); box-shadow: 0 0 12px 1px var(--accent-glow);
+    animation: drift-glow-in 320ms cubic-bezier(.2, .8, .2, 1);
+  }
+  .tab-background { position: relative; }
+  @keyframes drift-glow-in { from { transform: scaleX(.2); opacity: 0; } }
+  .tab-content { padding-inline: 12px 6px !important; gap: 8px; color: var(--muted); }
+  .tabbrowser-tab:hover .tab-content, .tabbrowser-tab[selected] .tab-content { color: var(--text); }
+  .tab-label { font-size: 13px !important; }
+  .tab-label-container { mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); }
+  .tab-label-container[textoverflow] { mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent) !important; }
+  /* Thin separators between tabs, hidden next to the hovered and current tab. */
+  .tabbrowser-tab::after {
+    content: ""; position: absolute; right: 0; top: 17px; bottom: 11px; width: 1px; background: var(--line-2);
+    transition: opacity 120ms;
+  }
+  .tabbrowser-tab { position: relative; }
+  .tabbrowser-tab:hover::after, .tabbrowser-tab[selected]::after,
+  .tabbrowser-tab:has(+ .tabbrowser-tab:hover)::after, .tabbrowser-tab:has(+ .tabbrowser-tab[selected])::after,
+  .tabbrowser-tab[pinned]::after { opacity: 0; }
+  .tab-close-button {
+    width: 24px !important; height: 24px !important; padding: 5px !important; border-radius: 7px !important;
+    opacity: 0; list-style-image: icon(x) !important;
+  }
+  .tabbrowser-tab:hover .tab-close-button, .tabbrowser-tab[selected] .tab-close-button { opacity: 1; }
+  .tab-close-button:hover { background: var(--bg-5) !important; }
+  .tab-throbber[busy]::before { fill: var(--accent) !important; }
+  .tab-icon-image { border-radius: 3px; }
+  #tabs-newtab-button, #new-tab-button {
+    list-style-image: icon(plus) !important;
+    margin-bottom: 4px !important; align-self: center;
+  }
+  #tabs-newtab-button > .toolbarbutton-icon, #new-tab-button > .toolbarbutton-icon {
+    width: 28px !important; height: 28px !important; padding: 6px !important; border-radius: 8px !important;
+  }
+  .titlebar-spacer[type="pre-tabs"] { display: none !important; }
+  #alltabs-button, #firefox-view-button { display: none !important; }
+
+  /* ---------- Toolbar ---------- */
+  #nav-bar {
+    background: var(--bg-2) !important;
+    min-height: 48px !important;
+    padding-inline: 8px !important;
+    border-top: 0 !important;
+    box-shadow: none !important;
+  }
+  #nav-bar-customization-target { gap: 2px; }
+  #nav-bar toolbarbutton > .toolbarbutton-icon,
+  #nav-bar toolbarbutton > .toolbarbutton-badge-stack {
+    width: 34px !important; height: 34px !important; padding: 8px !important; border-radius: 9px !important;
+  }
+  #nav-bar toolbarbutton:active > .toolbarbutton-icon,
+  #nav-bar toolbarbutton:active > .toolbarbutton-badge-stack { transform: scale(.92); }
+  #nav-bar toolbarbutton[disabled] { opacity: .6 !important; }
+  #nav-bar toolbarbutton[disabled] > .toolbarbutton-icon { fill: var(--faint) !important; }
+  toolbarspring { display: none !important; }
+
+  /* Drift's line icons take the button's text colour. */
+  #navigator-toolbox toolbarbutton .toolbarbutton-icon, #navigator-toolbox .tab-close-button,
+  #downloads-indicator-icon, #urlbar .urlbar-icon, #star-button {
+    -moz-context-properties: fill, fill-opacity, stroke !important;
+    fill: currentColor !important; stroke: currentColor !important;
+  }
+  #navigator-toolbox toolbarbutton { color: var(--text); }
+  #navigator-toolbox toolbarbutton[disabled] { color: var(--faint); }
+  #back-button { list-style-image: icon(back) !important; }
+  #forward-button { list-style-image: icon(forward) !important; }
+  #reload-button { list-style-image: icon(reload) !important; }
+  #stop-button { list-style-image: icon(stop) !important; }
+  #home-button { list-style-image: icon(home) !important; }
+  #downloads-button { list-style-image: icon(download) !important; }
+  #downloads-indicator-icon { list-style-image: icon(download) !important; }
+  #PanelUI-menu-button { list-style-image: icon(menu) !important; }
+  #ublock0_raymondhill_net-browser-action .toolbarbutton-icon { list-style-image: icon(shield) !important; }
+  #ublock0_raymondhill_net-browser-action .toolbarbutton-icon { filter: none !important; }
+  #star-button { list-style-image: icon(star) !important; }
+  #star-button[starred] { list-style-image: icon(star) !important; fill: var(--accent) !important; }
+  #unified-extensions-button { list-style-image: icon(sparkles) !important; }
+  /* The reload button turns into stop while a page loads; keep both icons Drift's. */
+  #reload-button > .toolbarbutton-icon, #stop-button > .toolbarbutton-icon { animation: none !important; }
+  #stop-reload-button[animate] > #reload-button > .toolbarbutton-icon,
+  #stop-reload-button[animate] > #stop-button > .toolbarbutton-icon { list-style-image: inherit !important; }
+
+  /* Badges (the blocked-ads count on the shield). */
+  .toolbarbutton-badge {
+    background: var(--accent) !important; color: #fff !important; box-shadow: 0 0 0 2px var(--bg-2) !important;
+    font: 700 9px/1 var(--font) !important; min-width: 14px !important; padding: 2px 3px !important; border-radius: 7px !important;
+    margin: -3px -4px 0 0 !important;
+  }
+
+  /* ---------- Address bar ---------- */
+  #urlbar-container { margin-inline: 6px !important; padding-block: 0 !important; }
+  #urlbar { --urlbar-height: 36px !important; }
+  #urlbar-background {
+    background: var(--bg-3) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important; outline: none !important;
+    transition: border-color 120ms, box-shadow 200ms, background 120ms;
+  }
+  #urlbar:hover > #urlbar-background { border-color: var(--line-2) !important; }
+  #urlbar[focused] > #urlbar-background, #urlbar[open] > #urlbar-background {
+    background: var(--bg) !important;
+    border-color: var(--accent-line) !important;
+    box-shadow: 0 0 0 3px var(--accent-soft), 0 0 24px -8px var(--accent-glow) !important;
+  }
+  #urlbar[open] > #urlbar-background { border-radius: 12px !important; }
+  #urlbar-input { font-size: 14px !important; color: var(--text) !important; }
+  #urlbar-input::placeholder { color: var(--faint) !important; opacity: 1 !important; }
+  #identity-box, #tracking-protection-icon-container { border-radius: 8px !important; }
+  #identity-icon-box, #identity-permission-box { border-radius: 8px !important; }
+  #tracking-protection-icon-container { display: none !important; } /* Drift's shield button shows this */
+  .urlbarView { --urlbarView-highlight-background: var(--accent-soft) !important; --urlbarView-highlight-color: var(--text) !important; }
+  .urlbarView-row { border-radius: 9px !important; }
+  .urlbarView-row[selected] > .urlbarView-row-inner, .urlbarView-row-inner[selected] { background: var(--accent-soft) !important; color: var(--text) !important; }
+  .urlbarView-url { color: var(--accent-hi) !important; }
+  .urlbarView-action { color: var(--muted) !important; }
+  .search-one-offs { display: none !important; }
+  #pageActionButton, #reader-mode-button { display: none !important; }
+
+  /* ---------- Bookmarks bar ---------- */
+  #PersonalToolbar {
+    background: var(--bg-2) !important;
+    min-height: 32px !important;
+    padding: 0 10px 4px !important;
+  }
+  #PersonalToolbar toolbarbutton.bookmark-item {
+    height: 26px !important; max-width: 180px !important; padding: 0 9px 0 7px !important; margin: 0 1px !important;
+    border-radius: 7px !important; color: var(--muted) !important; gap: 7px;
+  }
+  #PersonalToolbar toolbarbutton.bookmark-item:hover { background: var(--bg-4) !important; color: var(--text) !important; }
+  #PersonalToolbar .toolbarbutton-text { font-size: 12.5px !important; }
+  #PersonalToolbar #import-button, #PersonalToolbar #managed-bookmarks { display: none !important; }
+  #personal-toolbar-empty { display: flex !important; }
+  /* Drift's own pages: no "Extension (Drift)" label in the address bar. */
+  #identity-box.extensionPage #identity-icon-label, #identity-box.extensionPage #identity-icon-box > #identity-icon-label { display: none !important; }
+  #identity-box.extensionPage #identity-icon-box { background: none !important; }
+  #personal-toolbar-empty-description { color: var(--faint) !important; font-size: 12px !important; padding-left: 4px !important; }
+
+  /* Page loading line under the toolbar, like Drift's. */
+  #tabbrowser-tabbox { background: var(--bg) !important; }
+  #browser, #tabbrowser-tabpanels { background: var(--bg) !important; }
+
+  /* ---------- Menus and panels ---------- */
+  menupopup, panel {
+    --panel-background: var(--bg-2) !important; --panel-color: var(--text) !important;
+    --panel-border-color: var(--line-2) !important; --panel-border-radius: 12px !important;
+    --panel-shadow: 0 18px 50px -12px #000 !important;
+  }
+  menupopup menuitem, menupopup menu { border-radius: 7px !important; min-height: 30px !important; }
+  menupopup menuitem[_moz-menuactive], menupopup menu[_moz-menuactive] { background: var(--bg-4) !important; color: var(--text) !important; }
+  .subviewbutton { border-radius: 8px !important; min-height: 32px !important; }
+  .subviewbutton:not([disabled]):hover { background: var(--bg-4) !important; }
+
+  /* ---------- Drift's own toolbar buttons ---------- */
+  #drift-vpn-button { list-style-image: icon(globe) !important; }
+  #drift-game-button { list-style-image: icon(gamepad) !important; }
+  #drift-game-button[checked], #drift-vpn-button[checked] { fill: var(--accent-hi) !important; }
+  #drift-game-button[checked] > .toolbarbutton-icon { background: var(--accent-soft) !important; }
+  #drift-game-button[checked]::after, #drift-vpn-button[checked]::after {
+    content: ""; position: absolute; bottom: 7px; left: 50%; width: 4px; height: 4px; margin-left: -2px;
+    border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent);
+  }
+  #drift-game-button, #drift-vpn-button { position: relative; }
+  #drift-hud {
+    -moz-box-align: center; align-items: center;
+    height: 28px; padding: 0 10px !important; margin: 0 4px !important; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg-3); display: flex; gap: 8px;
+    font: 600 11.5px/1 var(--mono); color: var(--muted); appearance: none;
+  }
+  #drift-hud::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+  #drift-hud[warn]::before { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+  #drift-hud:hover { border-color: var(--accent-line); color: var(--text); }
+  #drift-hud .drift-hud-sep { width: 1px; height: 12px; background: var(--line-2); }
+  #drift-hud .drift-hud-ram { min-width: 52px; text-align: end; }
+
+  /* Things Drift doesn't have. */
+  #fxa-toolbar-menu-button, #pocket-button, #save-to-pocket-button, #sidebar-button,
+  #firefox-view-button, #library-button, #appMenu-fxa-status2, #appMenu-fxa-separator { display: none !important; }
+
+  /* Drift's toasts (game mode on/off, VPN connected, ...). */
+  #drift-toasts { position: fixed; left: 0; right: 0; bottom: 22px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; z-index: 1000; }
+  .drift-toast {
+    display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 10px;
+    background: var(--bg-4); border: 1px solid var(--line-2); color: var(--text); font: 13px var(--font);
+    box-shadow: 0 18px 40px -12px #000; animation: drift-toast-in 260ms cubic-bezier(.34, 1.4, .5, 1);
+  }
+  .drift-toast svg { width: 16px; height: 16px; fill: none; stroke: var(--accent-hi); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  @keyframes drift-toast-in { from { transform: translateY(12px); opacity: 0; } }
+}
+
+/* Firefox's Settings page, in Drift's colours. */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:addons"), url-prefix("about:downloads"), url-prefix("about:logins") {
+  :root {
+    --in-content-page-background: #0b0c10 !important;
+    --in-content-box-background: #121419 !important;
+    --in-content-primary-button-background: #8b5cf6 !important;
+    --in-content-primary-button-background-hover: #9d74f8 !important;
+    --in-content-primary-button-background-active: #b08ffa !important;
+    --in-content-accent-color: #8b5cf6 !important;
+    --color-accent-primary: #8b5cf6 !important;
+    --link-color: #b9a2fb !important;
+    --in-content-border-color: #242833 !important;
+    --background-color-box: #121419 !important;
+    --background-color-canvas: #0b0c10 !important;
+    accent-color: #8b5cf6;
+  }
+}
+
+/* Drift's panels (VPN). */
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  #drift-vpn-panel { --panel-padding: 0; }
+  .drift-panel { width: 300px; padding: 16px; display: flex; flex-direction: column; gap: 10px; font: 13px var(--font); color: var(--text); }
+  .drift-panel h3 { margin: 0; font: 600 15px var(--font); }
+  .drift-muted { color: var(--muted); margin: 0; font-size: 12.5px; }
+  .drift-panel label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 12px; }
+  .drift-panel input, .drift-panel select {
+    height: 32px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--bg-3); color: var(--text); font: 13px var(--font);
+  }
+  .drift-panel input:focus, .drift-panel select:focus { outline: none; border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .drift-row { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+  .drift-btn {
+    appearance: none; height: 32px; padding: 0 14px; border-radius: 9px; border: 0; background: var(--accent); color: #fff;
+    font: 600 13px var(--font); box-shadow: 0 4px 14px -6px var(--accent-glow);
+  }
+  .drift-btn:hover { filter: brightness(1.12); }
+}
+
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  /* The "drift." chip at the start of the address bar, like the original. */
+  #urlbar .urlbar-input-container::before {
+    content: "drift";
+    align-self: center; flex-shrink: 0;
+    margin-inline: 4px 6px; padding: 3px 16px 4px 9px;
+    border-radius: 8px; background-color: rgba(139, 92, 246, 0.22);
+    background-image: radial-gradient(circle at calc(100% - 9px) 70%, #a78bfa 0 2.5px, transparent 3px);
+    color: var(--text); font-weight: 800; font-size: 13px; letter-spacing: -0.02em;
+  }
+  /* Blank pages and Drift's start page: no site icons in the address bar. */
+  #urlbar[pageproxystate="invalid"] #identity-box,
+  #urlbar[pageproxystate="invalid"] #tracking-protection-icon-container,
+  #identity-box.extensionPage,
+  #identity-box.extensionPage ~ #tracking-protection-icon-container,
+  #urlbar .searchmode-switcher,
+  #urlbar[pageproxystate="invalid"] #page-action-buttons,
+  #urlbar:not([focused]) #page-action-buttons > :is(#reader-mode-button, #picture-in-picture-button, #translations-button, [id^="pageAction-urlbar-"]:not(#pageAction-urlbar-drift_drift_app), #downloads-button) { display: none !important; }
+  #page-action-buttons #downloads-button { display: none !important; }
+  /* Drift had no separate extensions button; extensions stay in the menu. */
+  #unified-extensions-button { display: none !important; }
+  /* Bookmarks bar hint, in Drift's words. */
+  #personal-toolbar-empty-description { font-size: 0 !important; }
+  #personal-toolbar-empty-description > * { display: none !important; }
+  #personal-toolbar-empty-description::before {
+    content: "Press Ctrl+D or click the star in the address bar to add bookmarks here.";
+    color: var(--faint); font-size: 11px;
+  }
+}
+
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  /* Start page: nothing but the chip and the placeholder, like the original. */
+  #urlbar .trust-icon-container.entry-page,
+  #urlbar:has(.trust-icon-container.entry-page) #page-action-buttons,
+  #taskbar-tabs-button { display: none !important; }
+}
+
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  /* Price compare tag (from Drift's add-on) in the address bar. */
+  :root[drift-price-off] #pageAction-urlbar-drift_drift_app { display: none !important; }
+  #pageAction-urlbar-drift_drift_app:not([hidden]) { animation: drift-pop 320ms cubic-bezier(.34, 1.4, .5, 1); }
+  @keyframes drift-pop { from { transform: scale(.6); opacity: 0; } }
+  .drift-btn.ghost { background: var(--bg-4); color: var(--text); }
+  #drift-appmenu-settings { list-style-image: icon(settings); }
+}

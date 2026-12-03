@@ -1,4 +1,4 @@
-# Builds the Windows and Linux installers and publishes them to a GitHub Release.
+﻿# Builds the Windows and Linux installers and publishes them to a GitHub Release.
 # Push a tag like v1.2.0 (matching package.json's version) to cut a release;
 # installed copies of Drift pick it up automatically.
 name: Release
@@ -27,7 +27,9 @@ jobs:
       - run: npm ci
       - name: Build and publish (Windows)
         if: runner.os == 'Windows'
-        run: npx electron-builder --win nsis --publish always
+        run: |
+          node gecko/build.js
+          npx electron-builder --win nsis --prepackaged gecko/out/Drift -c gecko/installer.json --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and publish (Linux)

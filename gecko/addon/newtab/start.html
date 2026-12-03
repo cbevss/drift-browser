@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>New Tab</title>
+  <link rel="icon" href="../icon.png">
+  <style>
+    :root { --accent: #8b5cf6; --speed: 1; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: grid; place-items: center; overflow: hidden;
+      background:
+        radial-gradient(900px 520px at 50% -8%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%),
+        radial-gradient(700px 400px at 85% 110%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+        #0b0c10;
+      color: #e9ebf1;
+      font: 15px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before { /* faint grid */
+      content: ""; position: fixed; inset: 0; pointer-events: none;
+      background-image: linear-gradient(#ffffff07 1px, transparent 1px), linear-gradient(90deg, #ffffff07 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse at 50% 30%, #000 10%, transparent 70%);
+    }
+    main { position: relative; width: min(680px, 90vw); text-align: center; margin-top: -10vh; }
+    .clock { font: 300 15px "Segoe UI Variable Display", "Segoe UI", sans-serif; color: #8f95a5; letter-spacing: .08em; margin-bottom: 14px; }
+    .clock b { display: block; font: 600 64px/1 "Segoe UI Variable Display", "Segoe UI", sans-serif; color: #e9ebf1; letter-spacing: -2px; margin-bottom: 6px; }
+    h1 { display: inline-block; position: relative; font: 800 76px/1 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -4px; margin: 0 0 30px; color: #e9ebf1; }
+    h1 .l { display: inline-block; }
+    /* The full stop is a real circle, so it can leave the word and come back. */
+    h1 .dot {
+      display: inline-block; width: .17em; height: .17em; margin-left: .07em; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, color-mix(in oklab, var(--accent) 45%, white), var(--accent) 60%);
+      box-shadow: 0 0 22px var(--accent), 0 0 4px var(--accent);
+      transform-origin: 50% 100%;
+    }
+    form { position: relative; }
+    form svg { position: absolute; left: 20px; top: 50%; translate: 0 -50%; width: 20px; height: 20px; stroke: #5d6372; fill: none; stroke-width: 1.8; stroke-linecap: round; }
+    input {
+      width: 100%; height: 56px; padding: 0 22px 0 52px;
+      border: 1px solid #2f3441; border-radius: 16px; outline: none;
+      background: #12141acc; backdrop-filter: blur(10px);
+      color: inherit; font: inherit; font-size: 16px;
+      box-shadow: 0 20px 50px -20px #000;
+      transition: border-color .15s, box-shadow .25s;
+    }
+    input::placeholder { color: #5d6372; }
+    input:focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent), 0 20px 60px -20px var(--accent); }
+    .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 34px; }
+    .links a {
+      display: grid; justify-items: center; gap: 9px; padding: 16px 6px 12px; border-radius: 14px;
+      color: #c4c8d2; text-decoration: none; font-size: 12.5px;
+      border: 1px solid transparent;
+      transition: background .15s, border-color .15s, transform .2s cubic-bezier(.34,1.4,.5,1);
+    }
+    .links a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .links a:hover { background: #ffffff0a; border-color: #ffffff12; transform: translateY(-3px); }
+    .tile {
+      position: relative; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+      background: #181b22; border: 1px solid #2a2f3a; overflow: hidden;
+      font: 700 18px "Segoe UI", sans-serif; color: color-mix(in oklab, var(--accent) 70%, white);
+    }
+    .tile img { position: absolute; width: 24px; height: 24px; }
+    .anim h1, .anim .clock, .anim form, .anim .links a { animation: up calc(.6s * var(--speed)) cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--late); }
+    .anim h1 { animation-delay: calc(var(--late) + .05s * var(--speed)); }
+    .anim form { animation-delay: calc(var(--late) + .12s * var(--speed)); }
+    /* First launch: the logo draws itself, everything else waits for the dot to land. */
+    body { --late: 0s; }
+    body.intro { --late: 1.5s; }
+    .intro h1 { animation: none; }
+    @keyframes up { from { opacity: 0; transform: translateY(14px); } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="clock" id="clock" hidden><b id="time"></b><span id="date"></span></div>
+    <h1 id="logo" aria-label="drift."><span class="l">d</span><span class="l">r</span><span class="l">i</span><span class="l">f</span><span class="l">t</span><span class="dot"></span></h1>
+    <form id="f">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+      <input id="q" name="q" placeholder="Search Google" autocomplete="off" spellcheck="false">
+    </form>
+    <div class="links" id="links"></div>
+  </main>
+  <script src="start.js"></script>
+</body>
+</html>

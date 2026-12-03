@@ -1,0 +1,25 @@
+{
+  "appId": "app.drift.browser",
+  "productName": "Drift",
+  "directories": { "output": "gecko/dist", "buildResources": "build" },
+  "publish": [{ "provider": "github", "owner": "cbevss", "repo": "drift-browser", "releaseType": "release" }],
+  "fileAssociations": [
+    { "ext": "html", "name": "HTML Document", "role": "Viewer" },
+    { "ext": "htm", "name": "HTML Document", "role": "Viewer" }
+  ],
+  "protocols": [{ "name": "Web URL", "schemes": ["http", "https"] }],
+  "win": {
+    "target": "nsis",
+    "icon": "build/icon.png",
+    "artifactName": "Drift-Windows-Installer-${version}.${ext}",
+    "signAndEditExecutable": false
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "Drift"
+  }
+}
