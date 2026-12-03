@@ -247,7 +247,7 @@ i.ic { width: 18px; height: 18px; flex: none; display: inline-block; }
   padding: 0 8px;
   background: var(--bg-2);
   position: relative;
-  z-index: 4;
+  z-index: 6; /* above #progress (5) so the address bar list isn't crossed by its border */
 }
 body.compact .icon-btn:not(.sm):not(.xs) { width: 30px; height: 30px; }
 
@@ -309,8 +309,8 @@ body.compact .chip { height: 22px; }
 
 .dropdown {
   position: absolute; left: 0; right: 0; top: calc(100% + 6px);
-  background: color-mix(in srgb, var(--bg-3) 94%, transparent);
-  backdrop-filter: blur(16px);
+  /* Solid: a see-through list let the toolbar border show across the first row. */
+  background: var(--bg-3);
   border: 1px solid var(--line-2); border-radius: 14px; padding: 6px;
   box-shadow: 0 18px 50px -12px #000c;
   z-index: 60;

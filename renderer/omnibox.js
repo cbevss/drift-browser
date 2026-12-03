@@ -61,12 +61,23 @@ const Omni = {
     this.render(base);
     // Open the connection now so the page starts loading the instant Enter is pressed.
     window.drift.preconnect(direct && !direct.startsWith(engine.url) ? direct : engine.url);
-    const { local, remote } = await window.drift.suggest(text);
+    const { local = [], site, siteIcon, remote = [] } = await window.drift.suggest(text);
     if (id !== this.reqId || document.activeElement !== this.input) return;
     const items = [...base];
-    for (const l of local) items.push({ kind: l.kind, url: l.url, label: l.title || l.url, sub: prettyUrl(l.url), icon: l.icon });
-    for (const r of remote) if (r.toLowerCase() !== text.toLowerCase()) items.push({ kind: 'search', text: r, label: r, sub: '' });
-    this.render(items.slice(0, 11));
+    // Straight to the site ("you" -> youtube.com), unless the typed text already is that address.
+    if (site && !(direct && hostLabel(direct) === site)) items.push({ kind: 'site', url: 'https://' + site + '/', label: site, sub: '', icon: siteIcon || `https://${site}/favicon.ico` });
+    for (const l of local) {
+      const title = l.title && l.title !== l.url ? l.title : hostLabel(l.url);
+      items.push({ kind: l.kind, url: l.url, label: title, sub: hostLabel(l.url), icon: l.icon });
+    }
+    const seen = new Set([text.trim().toLowerCase()]);
+    for (const r of remote) {
+      if (items.length >= 9) break;
+      if (seen.has(r.toLowerCase())) continue;
+      seen.add(r.toLowerCase());
+      items.push({ kind: 'search', text: r, label: r, sub: '' });
+    }
+    this.render(items);
     const top = items.find((it) => it.url);
     if (top && (top.kind === 'bookmark' || top.kind === 'history')) window.drift.preconnect(top.url);
   },
@@ -120,6 +131,10 @@ function prettyUrl(url) {
     if (u.protocol === 'file:') return decodeURIComponent(u.pathname.replace(/^\//, '')).replace(/\//g, '\\');
     return decodeURI(url);
   } catch { return url; }
+}
+
+function hostLabel(url) {
+  try { const u = new URL(url); return u.protocol === 'file:' ? prettyUrl(url) : u.hostname.replace(/^www\./, ''); } catch { return url; }
 }
 
 function highlight(text, needle) {

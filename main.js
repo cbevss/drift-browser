@@ -422,25 +422,56 @@ function queryHistory({ q = '', limit = 200, before = Infinity }) {
   return out;
 }
 
+// Well-known sites, so typing "you" offers youtube.com even with no history yet.
+const POPULAR_SITES = ['youtube.com', 'google.com', 'gmail.com', 'twitch.tv', 'reddit.com', 'discord.com', 'github.com',
+  'store.steampowered.com', 'epicgames.com', 'x.com', 'instagram.com', 'facebook.com', 'tiktok.com', 'netflix.com',
+  'spotify.com', 'amazon.co.uk', 'amazon.com', 'ebay.co.uk', 'wikipedia.org', 'bbc.co.uk', 'chatgpt.com', 'claude.ai',
+  'outlook.com', 'linkedin.com', 'pinterest.com', 'roblox.com', 'minecraft.net', 'xbox.com', 'playstation.com'];
+
+// Sign-in, OAuth and redirect pages aren't places anyone wants to go back to.
+const JUNK_URL = /[?&](client_id|response_type|redirect_uri|code|state|token|access_token|oauth|session|sig|signature)=|\/(oauth2?|authorize|login|signin|sign-in|logout|callback|auth)(\/|\?|$)/i;
+
+const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
+
 function localSuggestions(q) {
   const needle = q.trim().toLowerCase();
-  if (!needle) return [];
+  if (!needle) return { local: [], site: null };
+  // Match at the start of the domain, a domain part, or a word in the title — not mid-word
+  // ("you" shouldn't pull in "Authorise access to your account").
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const wordStart = new RegExp(`(^|[^a-z0-9])${escaped}`, 'i');
+  const matches = (e, host) => host.startsWith(needle) || host.split('.').some((p) => p.startsWith(needle)) || wordStart.test(e.title || '');
+
   const scores = new Map();
+  const hosts = new Map(); // host -> visit weight, for the "go to site" result
+  const hostIcons = new Map();
   const bump = (e, w, kind) => {
-    const hay = (e.title + ' ' + e.url).toLowerCase();
-    if (!hay.includes(needle)) return;
-    const key = e.url.replace(/\/$/, '');
-    const host = (() => { try { return new URL(e.url).hostname.replace(/^www\./, ''); } catch { return ''; } })();
-    const prefix = host.startsWith(needle) ? 6 : 0;
+    if (!e.url || e.url.length > 300 || JUNK_URL.test(e.url)) return;
+    const host = hostOf(e.url);
+    if (!host || !matches(e, host)) return;
+    if (host.startsWith(needle)) hosts.set(host, (hosts.get(host) || 0) + w);
+    if (e.icon && /^https?:|^data:/.test(e.icon)) hostIcons.set(host, e.icon);
+    const key = e.url.replace(/[#?].*$/, '').replace(/\/$/, '');
     const cur = scores.get(key) || { url: e.url, title: e.title, icon: e.icon, score: 0, kind };
-    cur.score += w + prefix;
+    cur.score += w + (host.startsWith(needle) ? 6 : 0);
     if (kind === 'bookmark') cur.kind = 'bookmark';
+    if (e.title && e.title !== e.url) cur.title = e.title;
+    if (e.icon) cur.icon = e.icon;
     scores.set(key, cur);
   };
   for (const b of bookmarks.data) bump(b, 10, 'bookmark');
   const recent = history.data.slice(-4000);
   for (let i = 0; i < recent.length; i++) bump(recent[i], 1 + i / recent.length, 'history');
-  return [...scores.values()].sort((a, b) => b.score - a.score).slice(0, 6);
+
+  // Best "go straight to the site" match: the most visited matching host, else a popular one.
+  let site = [...hosts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+    || POPULAR_SITES.find((s) => s.startsWith(needle) || s.split('.').some((p) => p.startsWith(needle) && p.length > 3));
+  site = site && needle.length >= 2 ? site : null;
+
+  const local = [...scores.values()]
+    .filter((s) => !(site && s.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') === site))
+    .sort((a, b) => b.score - a.score).slice(0, 4);
+  return { local, site, siteIcon: site ? hostIcons.get(site) || '' : '' };
 }
 
 async function remoteSuggestions(q) {
@@ -525,7 +556,7 @@ function registerIpc() {
     history.save(100);
   });
 
-  ipcMain.handle('omnibox:suggest', async (_e, q) => ({ local: localSuggestions(q), remote: await remoteSuggestions(q) }));
+  ipcMain.handle('omnibox:suggest', async (_e, q) => ({ ...localSuggestions(q), remote: await remoteSuggestions(q) }));
 
   ipcMain.on('session:save', (_e, data) => { sessionStore.data = data; sessionStore.save(1000); });
   ipcMain.on('tabs:count', (_e, n) => { tabCount = n; });
