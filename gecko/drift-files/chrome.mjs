@@ -9,6 +9,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   CustomizableUI: 'moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs',
   Subprocess: 'resource://gre/modules/Subprocess.sys.mjs',
   TranslationsParent: 'resource://gre/actors/TranslationsParent.sys.mjs',
+  LanguageDetector: 'resource://gre/modules/translations/LanguageDetector.sys.mjs',
+  Translator: 'chrome://global/content/translations/Translator.mjs',
 });
 
 const P = Services.prefs;
@@ -421,44 +423,124 @@ function translateActor(win) {
   try { return lazy.TranslationsParent.getTranslationsActor(win.gBrowser.selectedBrowser); } catch { return null; }
 }
 
+// Pages Drift has translated: browser -> the address it was translated at.
+const translated = new WeakMap();
+const isTranslated = (browser) => translated.get(browser) === browser.currentURI?.spec;
+
 function refreshTranslate(win, actor) {
   const btn = win.document.getElementById('drift-translate-button');
   if (!btn || win.__driftTrBusy) return;
   // Getting the actor can create it, which fires LanguageState again: don't loop.
   win.__driftTrBusy = true;
   try { actor ||= translateActor(win); } finally { win.__driftTrBusy = false; }
-  const state = actor?.languageState;
-  const doc = state?.detectedLanguages?.docLangTag;
-  const pair = state?.requestedLanguagePair;
+  const doc = actor?.languageState?.detectedLanguages?.docLangTag;
+  const on = isTranslated(win.gBrowser.selectedBrowser);
   const target = translateLanguage();
-  const show = !!pair || (!!doc && state.detectedLanguages.isDocLangTagSupported && !sameLang(doc, target));
-  btn.hidden = !show;
-  btn.toggleAttribute('checked', !!pair);
+  btn.hidden = !on && !(doc && !sameLang(doc, target));
+  btn.toggleAttribute('checked', on);
   let name = target;
   try { name = new Intl.DisplayNames([target], { type: 'language' }).of(target); } catch {}
-  btn.setAttribute('tooltiptext', pair ? 'Show the original page' : `Translate this page to ${name}`);
-  btn.setAttribute('label', pair ? 'Show original' : 'Translate');
+  btn.setAttribute('tooltiptext', on ? 'Show the original page' : `Translate this page to ${name}`);
+  btn.setAttribute('label', on ? 'Show original' : 'Translate');
+}
+
+// One translator per language pair, kept while Drift runs (the engine loads models once).
+const translators = new Map();
+function translatorFor(source, target) {
+  const key = source + '>' + target;
+  if (!translators.has(key)) {
+    const t = lazy.Translator.create({
+      languagePair: { sourceLanguage: source, targetLanguage: target },
+      requestTranslationsPort: (pair) => lazy.TranslationsParent.requestTranslationsPort(pair),
+    });
+    t.catch(() => translators.delete(key));
+    translators.set(key, t);
+  }
+  return translators.get(key);
+}
+
+// Works out each block's own language and translates it, so every language on the page comes out
+// in the user's language. Results go back to the page in small batches as they finish.
+export async function translateUnits(actor, units, target = translateLanguage(), pageLang = null) {
+  const groups = new Map();
+  await Promise.all(units.map(async (u) => {
+    let lang = null;
+    try {
+      const r = await lazy.LanguageDetector.detectLanguage({ text: u.text });
+      lang = r?.language;
+      // Short labels ("Artikel", "Lesen") can't be told apart reliably: they're in the page's language.
+      if (pageLang && (!r?.confident || u.text.trim().length < 40)) lang = pageLang;
+    } catch {}
+    if (!lang || lang === 'un' || sameLang(lang, target)) return;
+    if (!groups.has(lang)) groups.set(lang, []);
+    groups.get(lang).push(u);
+  }));
+  let failed = 0, done = 0;
+  await Promise.all([...groups].map(async ([lang, list]) => {
+    let tr;
+    try { tr = await translatorFor(lang, target); } catch { failed += list.length; return; }
+    let batch = [];
+    const flush = () => { if (batch.length) { try { actor.sendAsyncMessage('Drift:Apply', batch); } catch {} batch = []; } };
+    await Promise.all(list.map(async (u) => {
+      try {
+        const out = await tr.translate(u.source, u.html);
+        if (typeof out === 'string') { batch.push({ id: u.id, out }); done++; if (batch.length >= 15) flush(); }
+      } catch { failed++; }
+    }));
+    flush();
+  }));
+  return { done, failed };
+}
+
+function pageLanguage(win, browser) {
+  try { return lazy.TranslationsParent.getTranslationsActor(browser).languageState?.detectedLanguages?.docLangTag || null; } catch { return null; }
+}
+
+// Talks to the page side (translate-frame.js) of one tab.
+let nextReq = 1;
+const waiting = new Map();
+function pageSide(browser) {
+  return {
+    send: (name, data) => { try { browser.messageManager.sendAsyncMessage(name, data); } catch {} },
+    sendAsyncMessage(name, data) { this.send(name, data); },
+    collect: () => new Promise((resolve, reject) => {
+      const req = nextReq++;
+      waiting.set(req, resolve);
+      setTimeout(() => { if (waiting.delete(req)) reject(new Error('the page did not answer')); }, 15000);
+      try { browser.messageManager.sendAsyncMessage('Drift:Collect', { req }); } catch (e) { waiting.delete(req); reject(e); }
+    }),
+  };
 }
 
 async function toggleTranslate(win) {
-  const actor = translateActor(win);
-  const state = actor?.languageState;
-  if (!state) return;
-  if (state.requestedLanguagePair) { actor.restorePage(); return; }
-  const doc = state.detectedLanguages?.docLangTag;
-  const target = translateLanguage();
-  if (!doc || sameLang(doc, target)) return;
+  const browser = win.gBrowser.selectedBrowser;
+  const page = pageSide(browser);
+  if (isTranslated(browser)) {
+    translated.delete(browser);
+    refreshTranslate(win);
+    page.send('Drift:Restore', {});
+    return;
+  }
+  translated.set(browser, browser.currentURI.spec);
+  refreshTranslate(win);
   try {
-    await actor.translate({ sourceLanguage: doc, targetLanguage: target }, false);
+    const units = await page.collect();
+    const { done, failed } = await translateUnits(page, units, translateLanguage(), pageLanguage(win, browser));
+    if (!done && failed) toast(win, "Couldn't translate this page", 'globe');
   } catch (e) {
     console.error('Drift: translation failed', e);
     toast(win, "Couldn't translate this page", 'globe');
   }
-  applyTranslateLanguage();
 }
 
 function setupTranslate(win) {
   const update = () => refreshTranslate(win);
+  win.messageManager.addMessageListener('Drift:Units', ({ target, data }) => {
+    if (data.req) { const done = waiting.get(data.req); waiting.delete(data.req); done?.(data.units); return; }
+    // New content on a translated page.
+    if (isTranslated(target) && data.units.length) translateUnits(pageSide(target), data.units, translateLanguage(), pageLanguage(win, target));
+  });
+  win.messageManager.loadFrameScript('resource://drift/translate-frame.js', true);
   win.addEventListener('TranslationsParent:LanguageState', (e) => {
     if (e.target === win.gBrowser.selectedBrowser) refreshTranslate(win, e.detail?.actor);
   });

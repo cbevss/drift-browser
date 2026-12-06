@@ -191,6 +191,7 @@ function build() {
   }
   fs.writeFileSync(path.join(OUT, 'drift', 'chrome.manifest'), 'content drift settings/\n');
   fs.copyFileSync(path.join(HERE, 'drift-files', 'google-logo.css'), path.join(OUT, 'drift', 'google-logo.css'));
+  for (const f of ['translate-frame.js']) fs.copyFileSync(path.join(HERE, 'drift-files', f), path.join(OUT, 'drift', f));
   const price = priceParts();
   const addonPrice = path.join(OUT, 'drift', 'addon', 'price');
   fs.writeFileSync(path.join(addonPrice, 'detect.js'), price.detect);
