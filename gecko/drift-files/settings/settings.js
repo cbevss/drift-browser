@@ -44,10 +44,15 @@ const ACCENTS = [
 
 /* Row helpers. `pref` rows read and write one preference; `get`/`set` rows map a Drift choice onto Firefox's. */
 const toggle = (pref, label, desc, extra = {}) => ({ type: 'toggle', pref, label, desc, ...extra });
+const TRANSLATE_LANGS = ['ar', 'bg', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'et', 'fa', 'fi', 'fr', 'hr', 'hu', 'id', 'it', 'ja', 'ko', 'lt', 'lv',
+  'nl', 'pl', 'pt', 'ro', 'ru', 'sk', 'sl', 'sv', 'tr', 'uk', 'vi', 'zh'];
+const langName = (c) => { try { return new Intl.DisplayNames([c], { type: 'language' }).of(c); } catch { return c; } };
 const SCHEMA = [
   { id: 'general', title: 'General', icon: 'sliders', rows: [
     { type: 'action', label: 'Search engine', desc: 'Used by the address bar. Drift uses Google unless you pick another', button: 'Choose…', run: () => openTab('about:preferences#search') },
     toggle('browser.search.suggest.enabled', 'Search suggestions', 'Show suggestions from your search engine as you type'),
+    { type: 'select', pref: 'drift.translate.lang', def: '', label: 'Translate pages to', desc: 'The translate button shows next to the ad blocker on pages in another language',
+      options: [['', `Windows language (${langName(drift.windowsLanguage())})`], ...TRANSLATE_LANGS.map((c) => [c, langName(c)]).sort((a, b) => a[1].localeCompare(b[1]))] },
     toggle('drift.googleLogo', 'drift. logo on Google results', 'Swap the Google logo next to the search box for drift.', { def: true }),
     { type: 'seg', label: 'On startup', get: () => (get('browser.startup.page', 3) === 3 ? 'restore' : 'newtab'),
       set: (v) => set('browser.startup.page', v === 'restore' ? 3 : 1), options: [['restore', 'Restore tabs'], ['newtab', 'New tab']] },

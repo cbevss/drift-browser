@@ -71,6 +71,7 @@ const ICONS = {
   duplicate: P('<rect x="8" y="8" width="11.5" height="11.5" rx="2"/><path d="M4.5 15.5v-9a2 2 0 0 1 2-2h9"/>'),
   restore: P('<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4v4.5h4.5"/>'),
   sparkles: P('<path d="M12 3.5l1.6 4.4 4.4 1.6-4.4 1.6L12 15.5l-1.6-4.4L6 9.5l4.4-1.6zM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>'),
+  translate: P('<path d="M4 5.5h9M8.5 3.5v2M11.2 5.5c-.8 3.6-3.3 6.4-6.7 7.9M6.4 8.6c1.2 2 3 3.6 5.2 4.6M12.5 20.5l4-9 4 9M14 17.2h5"/>'),
 };
 
 function hydrateIcons(root = document) {

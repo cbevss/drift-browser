@@ -8,6 +8,7 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   CustomizableUI: 'moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs',
   Subprocess: 'resource://gre/modules/Subprocess.sys.mjs',
+  TranslationsParent: 'resource://gre/actors/TranslationsParent.sys.mjs',
 });
 
 const P = Services.prefs;
@@ -26,7 +27,7 @@ const pref = (name, fallback) => {
 /* Toolbar layout: same order as the original Drift                    */
 /* ------------------------------------------------------------------ */
 const NAV_ORDER = ['back-button', 'forward-button', 'stop-reload-button', 'home-button', 'urlbar-container',
-  'ublock0_raymondhill_net-browser-action', 'drift-vpn-button', 'drift-game-button', 'drift-hud', 'downloads-button',
+  'ublock0_raymondhill_net-browser-action', 'drift-translate-button', 'drift-vpn-button', 'drift-game-button', 'drift-hud', 'downloads-button',
   'unified-extensions-button'];
 
 function arrangeToolbar() {
@@ -361,6 +362,15 @@ function createWidgets() {
     onCreated: () => Services.tm.dispatchToMainThread(refreshVpnButtons),
   });
   CUI.createWidget({
+    id: 'drift-translate-button', type: 'button', label: 'Translate', tooltiptext: 'Translate this page', removable: true,
+    defaultArea: CUI.AREA_NAVBAR,
+    onCommand: (e) => {
+      const win = e?.view || e?.target?.ownerDocument?.defaultView || Services.wm.getMostRecentWindow('navigator:browser');
+      toggleTranslate(win);
+    },
+    onCreated: (node) => { node.hidden = true; Services.tm.dispatchToMainThread(() => refreshTranslate(node.ownerGlobal)); },
+  });
+  CUI.createWidget({
     id: 'drift-game-button', type: 'button', label: 'Game mode', tooltiptext: 'Game mode (Ctrl+Shift+G)', removable: true,
     defaultArea: CUI.AREA_NAVBAR,
     onCommand: (e) => {
@@ -385,6 +395,88 @@ function createWidgets() {
       return node;
     },
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* Translate button: shows next to the ad blocker when a page is in    */
+/* another language, and translates it with Firefox's on-device engine */
+/* ------------------------------------------------------------------ */
+// The language pages are translated into: Drift's setting, or Windows' display language.
+export function windowsLanguage() {
+  try {
+    const os = Cc['@mozilla.org/intl/ospreferences;1'].getService(Ci.mozIOSPreferences);
+    const tag = os.systemLocales?.[0] || os.regionalPrefsLocales?.[0] || 'en';
+    return tag.split('-')[0].toLowerCase();
+  } catch { return 'en'; }
+}
+export const translateLanguage = () => pref('drift.translate.lang', '') || windowsLanguage();
+const sameLang = (a, b) => !!a && !!b && a.split('-')[0].toLowerCase() === b.split('-')[0].toLowerCase();
+
+// Firefox picks its target from the most recent one first, so keep Drift's language there.
+function applyTranslateLanguage() {
+  try { P.setStringPref('browser.translations.mostRecentTargetLanguages', translateLanguage()); } catch {}
+}
+
+function translateActor(win) {
+  try { return lazy.TranslationsParent.getTranslationsActor(win.gBrowser.selectedBrowser); } catch { return null; }
+}
+
+function refreshTranslate(win, actor) {
+  const btn = win.document.getElementById('drift-translate-button');
+  if (!btn || win.__driftTrBusy) return;
+  // Getting the actor can create it, which fires LanguageState again: don't loop.
+  win.__driftTrBusy = true;
+  try { actor ||= translateActor(win); } finally { win.__driftTrBusy = false; }
+  const state = actor?.languageState;
+  const doc = state?.detectedLanguages?.docLangTag;
+  const pair = state?.requestedLanguagePair;
+  const target = translateLanguage();
+  const show = !!pair || (!!doc && state.detectedLanguages.isDocLangTagSupported && !sameLang(doc, target));
+  btn.hidden = !show;
+  btn.toggleAttribute('checked', !!pair);
+  let name = target;
+  try { name = new Intl.DisplayNames([target], { type: 'language' }).of(target); } catch {}
+  btn.setAttribute('tooltiptext', pair ? 'Show the original page' : `Translate this page to ${name}`);
+  btn.setAttribute('label', pair ? 'Show original' : 'Translate');
+}
+
+async function toggleTranslate(win) {
+  const actor = translateActor(win);
+  const state = actor?.languageState;
+  if (!state) return;
+  if (state.requestedLanguagePair) { actor.restorePage(); return; }
+  const doc = state.detectedLanguages?.docLangTag;
+  const target = translateLanguage();
+  if (!doc || sameLang(doc, target)) return;
+  try {
+    await actor.translate({ sourceLanguage: doc, targetLanguage: target }, false);
+  } catch (e) {
+    console.error('Drift: translation failed', e);
+    toast(win, "Couldn't translate this page", 'globe');
+  }
+  applyTranslateLanguage();
+}
+
+function setupTranslate(win) {
+  const update = () => refreshTranslate(win);
+  win.addEventListener('TranslationsParent:LanguageState', (e) => {
+    if (e.target === win.gBrowser.selectedBrowser) refreshTranslate(win, e.detail?.actor);
+  });
+  win.gBrowser.tabContainer.addEventListener('TabSelect', update);
+  win.gBrowser.addTabsProgressListener({ onLocationChange: (b) => { if (b === win.gBrowser.selectedBrowser) update(); } });
+  update();
+}
+
+// New Drift button for people who already have a layout: put it right after the ad blocker once.
+function placeTranslateButton() {
+  const CUI = lazy.CustomizableUI;
+  if (pref('drift.translate.placed', false)) return;
+  try {
+    const ub = CUI.getPlacementOfWidget('ublock0_raymondhill_net-browser-action');
+    if (ub?.area === CUI.AREA_NAVBAR) CUI.addWidgetToArea('drift-translate-button', CUI.AREA_NAVBAR, ub.position + 1);
+    else if (!CUI.getPlacementOfWidget('drift-translate-button')) CUI.addWidgetToArea('drift-translate-button', CUI.AREA_NAVBAR);
+  } catch {}
+  P.setBoolPref('drift.translate.placed', true);
 }
 
 /* ------------------------------------------------------------------ */
@@ -562,7 +654,10 @@ function moveToHome() {
   const q = (s) => "'" + s.replace(/'/g, "''") + "'";
   const exe = Services.dirsvc.get('XREExeF', Ci.nsIFile).path;
   const script = `$e=${q(exe)};for($i=0;$i -lt 60 -and (Get-Process drift -ErrorAction SilentlyContinue|?{$_.Path -eq $e});$i++){Start-Sleep 1};` +
-    (source ? `robocopy ${q(source)} ${q(HOME_PROFILE)} /E /R:1 /W:1 /XF parent.lock /NFL /NDL /NJH /NJS | Out-Null;` : '') +
+    (source ? `robocopy ${q(source)} ${q(HOME_PROFILE)} /E /R:1 /W:1 /XF parent.lock /NFL /NDL /NJH /NJS | Out-Null;` +
+      // The copied add-on caches point at the old folder and stop add-on popups (uBlock) from loading.
+      `Remove-Item -LiteralPath ${q(PathUtils.join(HOME_PROFILE, 'addonStartup.json.lz4'))} -Force -ErrorAction SilentlyContinue;` +
+      `Remove-Item -LiteralPath ${q(PathUtils.join(HOME_PROFILE, 'startupCache'))} -Recurse -Force -ErrorAction SilentlyContinue;` : '') +
     `Start-Process -FilePath $e`;
   const proc = Cc['@mozilla.org/process/util;1'].createInstance(Ci.nsIProcess);
   proc.init(nsFile(PathUtils.join(Services.env.get('SystemRoot') || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')));
@@ -715,6 +810,8 @@ function setupWindow(win) {
   win.setTimeout(setPlaceholder, 500);
   try { new win.MutationObserver(setPlaceholder).observe(win.gURLBar.inputField, { attributes: true, attributeFilter: ['placeholder', 'data-l10n-id'] }); } catch {}
   arrangeToolbar();
+  placeTranslateButton();
+  setupTranslate(win);
   applyPriceCompare();
   setupFolders(win);
   setupSettingsEntry(win);
@@ -784,6 +881,13 @@ export function start() {
   P.addObserver('drift.price.enabled', () => applyPriceCompare());
   P.addObserver('drift.hud.show', () => applyHud());
   P.addObserver('drift.accent', () => applyAccent());
+  P.setBoolPref('browser.translations.enable', true);
+  P.setBoolPref('browser.translations.automaticallyPopup', false); // Drift's own button instead of Firefox's popup
+  applyTranslateLanguage();
+  P.addObserver('drift.translate.lang', () => {
+    applyTranslateLanguage();
+    for (const w of Services.wm.getEnumerator('navigator:browser')) refreshTranslate(w);
+  });
   configureUpdates();
   P.addObserver('drift.update.auto', () => configureUpdates());
   Services.obs.addObserver(() => runUpdateOnQuit(), 'quit-application');

@@ -258,6 +258,9 @@
   /* ---------- Drift's own toolbar buttons ---------- */
   #drift-vpn-button { list-style-image: icon(globe) !important; }
   #drift-game-button { list-style-image: icon(gamepad) !important; }
+  #drift-translate-button { list-style-image: icon(translate) !important; }
+  #drift-translate-button[checked] { fill: var(--accent-hi) !important; }
+  #drift-translate-button[checked] > .toolbarbutton-icon { background: var(--accent-soft) !important; }
   #drift-game-button[checked], #drift-vpn-button[checked] { fill: var(--accent-hi) !important; }
   #drift-game-button[checked] > .toolbarbutton-icon { background: var(--accent-soft) !important; }
   #drift-game-button[checked]::after, #drift-vpn-button[checked]::after {
@@ -374,6 +377,7 @@
   #identity-box.extensionPage ~ #tracking-protection-icon-container,
   #urlbar .searchmode-switcher,
   #urlbar[pageproxystate="invalid"] #page-action-buttons,
+  #translations-button { display: none !important; }
   #urlbar:not([focused]) #page-action-buttons > :is(#reader-mode-button, #picture-in-picture-button, #translations-button, [id^="pageAction-urlbar-"]:not(#pageAction-urlbar-drift_drift_app), #downloads-button) { display: none !important; }
   #page-action-buttons #downloads-button { display: none !important; }
   /* Drift had no separate extensions button; extensions stay in the menu. */
