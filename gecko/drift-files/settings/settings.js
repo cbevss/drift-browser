@@ -80,6 +80,9 @@ const SCHEMA = [
         const a = await AddonManager.getAddonByID('uBlock0@raymondhill.net');
         if (a?.optionsURL) openTab(a.optionsURL); else openTab('about:addons');
       } },
+    toggle('drift.redirects.block', 'Block redirects', 'Stop pages from sending you to another site, or opening one in a new tab, when you didn’t click a link to it', { def: true }),
+    toggle('drift.redirects.ask', 'Ask before each redirect', 'Shows a small popup at the top right with where it goes, and Go or Stay. Turn off to block redirects without asking',
+      { def: true, when: () => get('drift.redirects.block', true) }),
     toggle('privacy.trackingprotection.enabled', 'Block trackers', 'Analytics, tracking pixels and fingerprinting scripts'),
     toggle('dom.security.https_first', 'Always use HTTPS', 'Upgrade insecure links, falling back to HTTP only if a site has no HTTPS'),
     { type: 'toggle', label: 'Send “Do Not Track” and Global Privacy Control',

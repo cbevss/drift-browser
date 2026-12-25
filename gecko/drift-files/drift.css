@@ -293,6 +293,25 @@
   }
   .drift-toast svg { width: 16px; height: 16px; fill: none; stroke: var(--accent-hi); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   @keyframes drift-toast-in { from { transform: translateY(12px); opacity: 0; } }
+
+  /* Redirect blocker: asks at the top right of the page. Only the card itself takes clicks. */
+  #browser { position: relative; }
+  #drift-redirect {
+    position: absolute; top: 12px; right: 22px; z-index: 1000; box-sizing: border-box; width: 320px; max-width: calc(100% - 44px);
+    display: grid; grid-template-columns: 18px 1fr; gap: 12px; padding: 14px; border-radius: 12px;
+    background: var(--bg-2); border: 1px solid var(--line-2); color: var(--text); font: 13px/1.4 var(--font);
+    box-shadow: 0 18px 40px -12px #000; animation: drift-redirect-in 220ms cubic-bezier(.2, .8, .2, 1);
+  }
+  #drift-redirect[hidden] { display: none; }
+  #drift-redirect svg { width: 18px; height: 18px; fill: none; stroke: var(--accent-hi); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .drift-redirect-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .drift-redirect-from { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .drift-redirect-host { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  .drift-redirect-url { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .drift-redirect-row { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
+  .drift-redirect-row .drift-btn:disabled { opacity: .5; }
+  @keyframes drift-redirect-in { from { transform: translateY(-8px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #drift-redirect { animation: none; } }
 }
 
 /* Firefox's Settings page, in Drift's colours. */

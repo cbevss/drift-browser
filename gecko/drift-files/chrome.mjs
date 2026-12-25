@@ -3,6 +3,7 @@
 // Loaded once by drift.cfg; per-window parts are set up for each browser window.
 
 import { setTimeout, setInterval, clearInterval } from 'resource://gre/modules/Timer.sys.mjs';
+import { startRedirects, setupRedirects } from 'resource://drift/redirects.mjs';
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -28,8 +29,9 @@ const pref = (name, fallback) => {
 /* ------------------------------------------------------------------ */
 /* Toolbar layout: same order as the original Drift                    */
 /* ------------------------------------------------------------------ */
+const AD_BLOCKER = 'ublock0_raymondhill_net-browser-action';
 const NAV_ORDER = ['back-button', 'forward-button', 'stop-reload-button', 'home-button', 'urlbar-container',
-  'ublock0_raymondhill_net-browser-action', 'drift-translate-button', 'drift-vpn-button', 'drift-game-button', 'drift-hud', 'downloads-button',
+  AD_BLOCKER, 'drift-translate-button', 'drift-vpn-button', 'drift-game-button', 'drift-hud', 'downloads-button',
   'unified-extensions-button'];
 
 function arrangeToolbar() {
@@ -45,6 +47,23 @@ function arrangeToolbar() {
     try { CUI.addWidgetToArea(id, CUI.AREA_NAVBAR, i); } catch {}
   });
   P.setIntPref('drift.layout.version', LAYOUT_VERSION);
+}
+
+// Firefox puts add-on buttons that lose their place into its extensions menu. Drift hides that menu's
+// button, so the ad blocker would be out of reach there: put it back next to the address bar.
+function keepAdBlockerOnToolbar() {
+  const CUI = lazy.CustomizableUI;
+  if (CUI.getPlacementOfWidget(AD_BLOCKER)?.area !== CUI.AREA_ADDONS) return;
+  const bar = CUI.getPlacementOfWidget('urlbar-container');
+  CUI.addWidgetToArea(AD_BLOCKER, CUI.AREA_NAVBAR, bar?.area === CUI.AREA_NAVBAR ? bar.position + 1 : undefined);
+}
+function watchAdBlockerButton() {
+  const later = () => Services.tm.dispatchToMainThread(() => { try { keepAdBlockerOnToolbar(); } catch (e) { console.error('Drift: ad blocker button', e); } });
+  lazy.CustomizableUI.addListener({
+    onWidgetAdded: (id, area) => { if (id === AD_BLOCKER && area === lazy.CustomizableUI.AREA_ADDONS) later(); },
+    onWidgetAfterCreation: (id) => { if (id === AD_BLOCKER) later(); },
+    onAreaReset: later,
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -370,7 +389,7 @@ function createWidgets() {
       const win = e?.view || e?.target?.ownerDocument?.defaultView || Services.wm.getMostRecentWindow('navigator:browser');
       toggleTranslate(win);
     },
-    onCreated: (node) => { node.hidden = true; Services.tm.dispatchToMainThread(() => refreshTranslate(node.ownerGlobal)); },
+    onCreated: (node) => { node.hidden = true; Services.tm.dispatchToMainThread(() => refreshTranslate(node.ownerDocument.defaultView)); },
   });
   CUI.createWidget({
     id: 'drift-game-button', type: 'button', label: 'Game mode', tooltiptext: 'Game mode (Ctrl+Shift+G)', removable: true,
@@ -393,7 +412,7 @@ function createWidgets() {
       const sep = doc.createElementNS(HTML, 'span'); sep.className = 'drift-hud-sep';
       const cpu = doc.createElementNS(HTML, 'span'); cpu.className = 'drift-hud-cpu'; cpu.textContent = hudText.cpu;
       node.append(ram, sep, cpu);
-      node.addEventListener('click', () => doc.ownerGlobal.switchToTabHavingURI('about:processes', true));
+      node.addEventListener('click', () => doc.defaultView.switchToTabHavingURI('about:processes', true));
       return node;
     },
   });
@@ -892,8 +911,10 @@ function setupWindow(win) {
   win.setTimeout(setPlaceholder, 500);
   try { new win.MutationObserver(setPlaceholder).observe(win.gURLBar.inputField, { attributes: true, attributeFilter: ['placeholder', 'data-l10n-id'] }); } catch {}
   arrangeToolbar();
+  keepAdBlockerOnToolbar();
   placeTranslateButton();
   setupTranslate(win);
+  setupRedirects(win);
   applyPriceCompare();
   setupFolders(win);
   setupSettingsEntry(win);
@@ -955,6 +976,8 @@ export function start() {
   if (moveToHome()) return;
   registerBrowser();
   createWidgets();
+  watchAdBlockerButton();
+  startRedirects();
   configureGameMode();
   P.addObserver('drift.gamemode.', () => configureGameMode());
   applyGoogleLogo();
